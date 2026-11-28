@@ -53,6 +53,8 @@ const config: ExpoConfig = {
     ['expo-notifications', { enableRemoteNotifications: false }],
     // Time-sensitive entitlement, gated (on for EAS preview/production or SA_TIME_SENSITIVE=1).
     './plugins/withTimeSensitiveNotifications',
+    // Xcode builds fail in "[CP] Copy Pods Resources" with user script sandboxing on.
+    './plugins/withDisableUserScriptSandboxing',
     '@react-native-community/datetimepicker',
     // Colors match palette.flour50 / palette.night950 (tokens.ts). No image until brand assets exist (Q5).
     ['expo-splash-screen', { backgroundColor: '#FBF8F3', dark: { backgroundColor: '#14110E' } }],

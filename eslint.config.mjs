@@ -40,6 +40,31 @@ export default tseslint.config(
     },
   },
   {
+    // Hermes (the engine on the phone) only ships Intl.Collator, DateTimeFormat and NumberFormat.
+    // Jest runs on Node, which has the full Intl API, so these crash on the device but pass tests.
+    // To use one anyway, feature-detect it and keep a fallback (see formatList in src/lib/i18n.ts).
+    files: ['apps/mobile/**/*.{ts,tsx}', 'packages/core/**/*.ts'],
+    ignores: ['**/__tests__/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        ...[
+          'PluralRules',
+          'ListFormat',
+          'DisplayNames',
+          'RelativeTimeFormat',
+          'Segmenter',
+          'Locale',
+          'DurationFormat',
+        ].map((property) => ({
+          object: 'Intl',
+          property,
+          message: `Intl.${property} doesn't exist on Hermes (the phone's JS engine) and will crash the app. Feature-detect it with a fallback, as formatList in src/lib/i18n.ts does.`,
+        })),
+      ],
+    },
+  },
+  {
     // packages/core must stay pure TypeScript: no React, React Native or Expo imports.
     files: ['packages/core/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { currencyMinorDigits, formatMoney } from '@sourdough/core';
 import type { PantryItem } from '../../../db/types';
-import { t, tp } from '../../../lib/i18n';
+import { formatList, t, tp } from '../../../lib/i18n';
 import { flags } from '../../../lib/flags';
 import { routes } from '../../../lib/nav';
 import {
@@ -89,10 +89,7 @@ export function CostScreen({ id, loaves }: { id: string; loaves?: number }) {
 
   const listNames = (lines: CostLineView[]): string => {
     const first = lines.slice(0, 3).map((l) => l.source.name);
-    const joined = new Intl.ListFormat(display.locale, {
-      style: 'long',
-      type: 'conjunction',
-    }).format(first);
+    const joined = formatList(first, display.locale);
     return lines.length > 3
       ? t('cost.incomplete.more', { names: first.join(', '), count: lines.length - 3 })
       : joined;

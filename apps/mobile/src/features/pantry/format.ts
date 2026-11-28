@@ -228,8 +228,11 @@ export function currencySymbol(currency: string, locale: string): string {
 
 /** "US dollars" for the money field's spoken label. */
 export function currencyName(currency: string, locale: string): string {
+  // Hermes has no Intl.DisplayNames: feature-detect and fall back to the currency code.
+  const DN = (Intl as { DisplayNames?: typeof Intl.DisplayNames }).DisplayNames;
+  if (typeof DN !== 'function') return currency;
   try {
-    return new Intl.DisplayNames(locale, { type: 'currency' }).of(currency) ?? currency;
+    return new DN(locale, { type: 'currency' }).of(currency) ?? currency;
   } catch {
     return currency;
   }

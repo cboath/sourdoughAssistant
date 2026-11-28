@@ -101,7 +101,8 @@ export type PluralKey = PluralBase<MessageKey>;
 
 /** Plural lookup (English: one / other) with `{count}` filled in. */
 export function tp(key: PluralKey, count: number, vars?: Record<string, string | number>): string {
-  const form = new Intl.PluralRules('en').select(count) === 'one' ? 'one' : 'other';
+  // English one/other by hand: Hermes on iOS has no Intl.PluralRules.
+  const form = count === 1 ? 'one' : 'other';
   return t(`${key}.${form}` as MessageKey, { count, ...vars });
 }
 
@@ -111,4 +112,21 @@ export function t(key: MessageKey, vars?: Record<string, string | number>): stri
   return template.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match,
   );
+}
+
+/**
+ * "a, b, and c". Uses Intl.ListFormat where the engine has it (Hermes on iOS doesn't) and falls
+ * back to the English long conjunction form.
+ */
+export function formatList(items: readonly string[], locale: string): string {
+  const LF = (Intl as { ListFormat?: typeof Intl.ListFormat }).ListFormat;
+  if (typeof LF === 'function') {
+    try {
+      return new LF(locale, { style: 'long', type: 'conjunction' }).format(items);
+    } catch {
+      // fall through to the English form
+    }
+  }
+  if (items.length <= 2) return items.join(' and ');
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
 }
