@@ -26,7 +26,7 @@ Release bar (from plan section 1): all M0 to M6 done-when tests pass, three real
 | Data (`apps/mobile/src/db`) | Jest against in-memory SQLite (driver chosen by AR-01: for example `better-sqlite3` behind the same interface as `expo-sqlite`) | migrations from empty DB, re-run is a no-op, create/edit/delete/reload for every entity, stable ids and timestamps, soft delete tombstones, seed idempotency, price history, snapshot independence | every entity round-trips; migration from each prior schema version once a second version exists | Yes | RN-02, RN-03; QA reviews |
 | Components and screens | Jest (`jest-expo`) plus React Native Testing Library | recipe editor, pantry editor, schedule screen, live bake, backup and import flows, onboarding, notification-denied banner | key flows render, validate, save, and show correct totals; accessibility queries (`getByRole`, `getByLabelText`) used so labels are asserted, not only text | Yes | QA-03 (recipe editor), QA-04 (schedule), QA-05 (live); RN engineer for the rest |
 | Notification service logic | Jest with a mocked `expo-notifications` | idempotent reschedule on launch (no duplicates), cancel and rebuild on recompute, iOS 64-cap budget selection (soonest N plus top-up), denied-permission path, restore reschedules | for a given bake state the set of scheduled (id, instant) pairs equals the expected set; running reschedule twice changes nothing | Yes | RN-07, QA-04 |
-| Backup and import parsing | Jest | versioned JSON schema validation: valid, wrong version, truncated, wrong types, extra fields, oversize, duplicate ids, plain-text import; failure leaves the DB untouched (transaction rollback) | each malformed fixture rejected with a clear message and zero writes | Yes | RN-09, QA-06; security fuzz cases from SEC-02 |
+| Backup and import parsing | Jest | versioned JSON schema validation: valid, wrong version, truncated, wrong types, extra fields, oversize, duplicate ids, plain-text import; failure leaves the DB untouched (transaction rollback) | each malformed fixture rejected with a clear message and zero writes | Yes | RN-09, QA-06; security fuzz cases from SEC-02. **Status 2026-11-28: AUTOMATED, all pass** (6 suites, 2 new bugs open, both minor or cosmetic). Device half (share sheet, document picker, Files app, 50 MB file) is NOT RUN: `docs/test-runs/m6-backup.md` |
 | End-to-end | Maestro flows in `.maestro/` | see section 2.1 | critical paths pass on an Android emulator and an iOS simulator against a dev or preview build | Not at first (needs an emulator; run nightly or on demand). Promote to a CI job on Ubuntu with an Android emulator only if it stays under 15 minutes and under the free minutes | QA |
 | Manual on-device | Scripts in `docs/test-scripts/` | notifications (section 6), accessibility, upgrade, backup across phones, real bakes | per script | Release gate | QA with Chris |
 | Static | ESLint, `tsc --noEmit`, Prettier check | whole workspace | zero errors | Yes | RN-01, RE-01 |
@@ -76,7 +76,7 @@ Detox is not used. The project has no Detox setup and Maestro is simpler for two
 | M3 pantry and cost UI | Jest + RNTL, Maestro, manual | unit conversion lines, per-line share, price change updates recipe but not past bake snapshot, large-text and screen-reader checks |
 | M4 reminders within 1 minute, denied banner, reschedule, multi-recipe prompt | Manual script, Jest, RNTL | section 6; notification service tests; schedule screen tests |
 | M5 live bake | RNTL, Maestro, manual | 56 pt/dp target check (RNTL layout assertion plus manual measurement), recompute updates notifications, two concurrent bakes, keep-awake on |
-| M6 backup, malformed import, onboarding, privacy | Jest, Maestro, manual | backup parsing suite, cross-platform restore, network audit (section 7) |
+| M6 backup, malformed import, onboarding, privacy | Jest, Maestro, manual | backup parsing suite, cross-platform restore, network audit (section 7). Backup and import: automated half PASS (2026-11-28), device half NOT RUN, see `docs/test-runs/m6-backup.md`; onboarding and privacy rows are RN-10 and not covered here |
 
 ## 5. Device and OS matrix
 
@@ -227,7 +227,7 @@ Legend. **AUTOMATED (mocked)**: the expected result is a JS-side property and a 
 
 Nothing here has run on a Simulator or phone. Script IDs refer to `docs/test-scripts/notifications.md` (letters and numbers) and to the IO-01 checklist (`IO-n`, `docs/native/ios-notifications.md` section 8).
 
-Totals: 3 AUTOMATED (mocked), 21 PARTIAL, 12 BLOCKED-DEVICE, 16 BLOCKED-ANDROID (of 52). No case is closed: a case only passes once its device half has been run.
+Totals: 4 AUTOMATED (mocked), 20 PARTIAL, 12 BLOCKED-DEVICE, 16 BLOCKED-ANDROID (of 52; T-REB-5 moved from PARTIAL after RN-09, 2026-11-28). No case is closed: a case only passes once its device half has been run.
 
 | ID | Status | Automated by (mocked) | Manual script |
 |---|---|---|---|
@@ -274,7 +274,7 @@ Totals: 3 AUTOMATED (mocked), 21 PARTIAL, 12 BLOCKED-DEVICE, 16 BLOCKED-ANDROID 
 | T-REB-2 | AUTOMATED (mocked) | `bakeNotificationFlow.test.tsx` (three launches, same ids, no duplicates, `satest:` kept), `service.test.ts` | D2 |
 | T-REB-3 | AUTOMATED (mocked) | `bakeNotificationFlow.test.tsx` (old hash replaced in place) | D3 |
 | T-REB-4 | BLOCKED-DEVICE | none | D4 |
-| T-REB-5 | PARTIAL | `bakeNotificationFlow.test.tsx` (OS queue lost, rebuild restores future steps only). Restore itself is RN-09, not built | none until RN-09 |
+| T-REB-5 | AUTOMATED (mocked) | `restoreReconcile.test.tsx` (real export, real `restoreBackup`, real rebuild against the fake OS queue: the old phone's reminders are gone, only future steps of the restored bake are pending, nothing in the past fires), plus `bakeNotificationFlow.test.tsx`. Updated 2026-11-28 (QA-06). The OS confirming it once on a phone is still open | M6 checklist item 9 in `docs/test-runs/m6-backup.md`, with D5 |
 | T-REB-6 | PARTIAL | `budgetAndDst.test.tsx`, `bakeNotificationFlow.test.tsx` (a zone change keeps every request, same instants). OS behavior is device-only | E1, IO-13 |
 | T-REB-7 | PARTIAL | `bakeNotificationFlow.test.tsx` (past steps are dropped, nothing re-fires), `liveScreen.test.tsx` (overtime display) | E2 |
 | T-REB-8 | PARTIAL | `budgetAndDst.test.tsx` (fall back and spring forward: reminders on planned instants, elapsed spacing, repeated 1:30 fires twice one hour apart, skipped hour). Sleeping through it is device-only | E3, E4, E5 |

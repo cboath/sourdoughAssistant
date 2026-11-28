@@ -2,16 +2,32 @@
  * Cleaning and capping of user-typed text (SEC-01 M4): names, tags and stores lose control and
  * bidi-override characters and are capped; notes keep line breaks.
  */
+/*
+ * An allowlist (SEC-RN09-08, ADR 0012): letters, marks, numbers, punctuation, symbols and space
+ * separators stay. Everything else is removed: format characters (zero-width space, word joiner,
+ * soft hyphen, BOM, bidi controls, Unicode tag characters), private-use characters, unassigned
+ * code points and lone surrogates. U+200C and U+200D are kept on purpose: emoji ZWJ sequences
+ * (a woman cook) and Persian words need them.
+ *
+ * Controls, line and paragraph separators and the bidi marks and overrides become a space in a
+ * single-line value, so text on either side does not run together. The rest is dropped, so a
+ * zero-width space inside a word does not split it.
+ */
+// Built with `new RegExp` on purpose: a regex literal with the `u` flag is rewritten by some Babel
+// presets (and then mishandles lone surrogates), while Hermes runs the pattern natively.
 /* eslint-disable no-control-regex -- removing control characters is the point */
-const UNSAFE_INLINE = new RegExp(
-  '[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\u061c\\u180e\\u2060-\\u2064\\ufeff]',
-  'g',
-);
-const UNSAFE_NOTES = new RegExp(
-  '[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\u061c\\u180e\\u2060-\\u2064\\ufeff]',
-  'g',
+const SPACE_LIKE = new RegExp(
+  '[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]',
+  'gu',
 );
 /* eslint-enable no-control-regex */
+const ALLOWED = '\\p{L}\\p{M}\\p{N}\\p{P}\\p{S}\\p{Zs}\\u200c\\u200d';
+// U+200D (ZWJ) in the class is deliberate: emoji sequences must survive.
+/* eslint-disable no-misleading-character-class */
+const NOT_ALLOWED_INLINE = new RegExp(`[^${ALLOWED}]`, 'gu');
+// Notes also keep tab, line feed and carriage return.
+const NOT_ALLOWED_NOTES = new RegExp(`[^${ALLOWED}\\t\\n\\r]`, 'gu');
+/* eslint-enable no-misleading-character-class */
 
 export const LIMITS = {
   pantryName: 60,
@@ -30,10 +46,13 @@ const cap = (value: string, max: number): string => Array.from(value).slice(0, m
 
 /** Single-line text: unsafe characters out, whitespace collapsed, trimmed, capped. */
 export function cleanName(value: string, max: number): string {
-  return cap(value.replace(UNSAFE_INLINE, ' ').replace(/\s+/g, ' ').trim(), max);
+  return cap(
+    value.replace(SPACE_LIKE, ' ').replace(NOT_ALLOWED_INLINE, '').replace(/\s+/g, ' ').trim(),
+    max,
+  );
 }
 
 /** Multi-line text: unsafe characters out, line breaks kept, capped. */
 export function cleanNotes(value: string, max: number): string {
-  return cap(value.replace(UNSAFE_NOTES, ''), max);
+  return cap(value.replace(NOT_ALLOWED_NOTES, ''), max);
 }

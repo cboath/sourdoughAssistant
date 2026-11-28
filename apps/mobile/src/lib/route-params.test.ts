@@ -61,10 +61,9 @@ describe('parseRouteParams', () => {
 });
 
 describe('cleanPrefill', () => {
-  it('replaces the extra invisible and isolate characters (SEC-M45-05)', () => {
-    expect(cleanPrefill('a\u061cb\u180ec\u2060d\u2064e\ufefff\u2066g\u2069h')).toBe(
-      'a b c d e f g h',
-    );
+  it('removes the invisible characters and spaces out the bidi ones (SEC-M45-05)', () => {
+    // Zero-width style characters are dropped; bidi marks and isolates become a space.
+    expect(cleanPrefill('a\u061cb\u180ec\u2060d\u2064e\ufefff\u2066g\u2069h')).toBe('a bcdef g h');
   });
 
   it('collapses whitespace and does not split surrogate pairs at the cap', () => {

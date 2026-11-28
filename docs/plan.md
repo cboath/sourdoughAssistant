@@ -242,3 +242,19 @@ Recorded by the orchestrator on 2026-11-26. The details are in `docs/architectur
   - Open:
     - `cancelBakeNotifications` has no caller yet (RN-09 delete/restore).
     - `expo-keep-awake` is now declared.
+- **RN-09 done (2026-11-28):** full backup and restore, single-recipe JSON and plain-text import and export, in `apps/mobile/src/features/backup/**`. 882 app tests (97 are new) plus 563 core tests pass; typecheck, lint, format and `expo export --platform ios` are clean.
+  - **Routes and entry points:** `app/import.tsx` (no params, fed by `useImportSession`), `app/(tabs)/settings/backup.tsx`, a minimal Settings "Your data" section (RN-10 rebuilds the screen around it), and "Export recipe" in the recipe detail menu.
+  - **Needs a native rebuild:** `expo-document-picker` and `expo-sharing` are new. `expo-sharing`'s config plugin is deliberately not added, because it registers incoming-share targets (SEC-01 L4).
+  - **SEC-M45-05 was already in the tree** (`sanitize.ts` and `route-params.ts` strip the extra invisible and bidi characters, with tests). Not changed.
+  - **SEC-M45-09, deviation:** steps are capped per recipe (100), per bake (1,000) and per bake item (12), and open bakes are capped at 10 (the file is rejected as `invalid`). Bakes are NOT forced to `completed`, because that contradicts T-REB-5, ADR 0012 step 9 and the confirm copy ("Reminders will be set again for N bakes"). Decision for Chris or the orchestrator if they want the stricter rule.
+  - **SEC-M3-03:** no raw-database share exists in v1 scope. Backups are JSON built from live rows, so tombstones never leave the phone. Only archived pantry items that a live recipe line still uses are kept (`pantryItems[].deletedAt`, an ADR 0012 gap). A future "Save my data" must use `vacuumInto` with tombstones scrubbed.
+  - **Decisions:** Q-A1 `lastBackupExportedAt` and `lastRestoreSafetyAt` are device-local `app_meta` keys. Q-A3 currency is kept (override plus banner), following ADR 0012 over the older DS-04 banner copy. Q-A4 the exporter self-validates with the same 10 MB and 1 MB caps. Q-A5 and Q-A8 need nothing here (`rebuild` only touches `sa1:`; orientation is already `default`). Q-A6 the logger already refuses price keys. Q-A7 `onboardingCompletedAt` is kept, or set to now when null. Q-C3 recipe export prices are off by default.
+  - **Deferred:** the "Share diagnostics" button on export errors (DIAG-SHARE is RN-10), "Import recipe" in the recipe-list overflow (DS-02 5.2), onboarding's "Restore a backup" button (RN-10; `useStartImport('restore')` is ready), and Maestro `backup-restore.yaml`.
+  - **For IO-02 and AN-02:** the safety copy is `<documents>/backups/pre-restore-<ts>.json`, which needs the backup-exclusion rule.
+  - **RN-09 fix loop (2026-11-28):** SEC-RN09-01 to -10 and QA06-01/-02 are fixed. 1,036 app tests pass (39 more than QA's 1,015 run, 0 `it.failing` left).
+    - Early stop: `backup/parse.ts` checks a backup table by table and row by row, and stops after 3 bad rows or 50 issues.
+    - Open bakes: `bakeService.create` refuses an 11th planned or active bake, and the plan screen says to finish or cancel one. The recipe editor stops at 100 steps and 200 ingredients, and `checkParsedRecipe` applies the same caps to every import path.
+    - Android keeps the export in `<cache>/exports/` until the next export clears it. iOS deletes it right after sharing.
+    - The saved copy expires after 30 days. Path for AN-02 and IO-02 to exclude from OS backups: `<documents>/backups/pre-restore-<ts>.json`.
+    - `sanitize.ts` is an allowlist now (U+200C and U+200D kept, zero-width characters dropped, bidi marks become a space).
+    - Not done: the emoji-heavy notes edge in the editor (10,000 code points can exceed the schema's 10,000 UTF-16 units). Device checks for Hermes (`\p{}` regex support, nesting depth, the FileProvider path for the `exports/` subfolder) stay with QA-06.

@@ -18,6 +18,11 @@ export interface RepositorySet {
 
 export interface Repositories extends RepositorySet {
   /**
+   * The shared database handle, for whole-database work that spans every table (backup export and
+   * restore, ADR 0012). Feature code writes through the repositories above, never through this.
+   */
+  db: SqlDatabase;
+  /**
    * Runs `fn` in one transaction with repositories bound to it. Services use this when a write
    * spans several aggregates (for example, a bake plus a settings change).
    */
@@ -39,6 +44,7 @@ export function createRepositories(deps: RepositoryDeps & { db: SqlDatabase }): 
   const { db, clock, ids } = deps;
   const zone = deps.zone ?? systemZone;
   return {
+    db,
     ...build({ q: db, atomic: (fn) => db.transaction(fn), clock, ids, zone }),
     transaction: (fn) =>
       db.transaction((tx: SqlExecutor) =>

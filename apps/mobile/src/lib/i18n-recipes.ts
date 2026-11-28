@@ -278,6 +278,9 @@ export const enRecipes = {
   'val.recipe.name': 'Enter a recipe name.',
   'val.recipe.nameLong': 'Use 80 characters or fewer.',
   'val.recipe.flour': 'Add at least one flour ingredient.',
+  'val.recipe.tooManySteps': 'A recipe can have up to {count} steps. Remove some to save.',
+  'val.recipe.tooManyIngredients':
+    'A recipe can have up to {count} ingredients. Remove some to save.',
   'val.recipe.steps': 'Add at least one step.',
   'val.recipe.doughWeight': 'Enter between 50 and 20,000 g, or leave it empty.',
   'val.tag.dup': 'Already added.',

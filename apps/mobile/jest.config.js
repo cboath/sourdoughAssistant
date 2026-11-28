@@ -19,6 +19,7 @@ module.exports = {
         '<rootDir>/src/features/notifications/*.test.ts',
         '<rootDir>/src/features/notifications/__tests__/*.test.ts',
         '<rootDir>/src/features/backup/*.test.ts',
+        '<rootDir>/src/features/backup/__tests__/*.test.ts',
       ],
       transform: { '^.+\\.[jt]sx?$': ['babel-jest', { presets: ['babel-preset-expo'] }] },
       globalSetup: '<rootDir>/jest.global-setup.js',

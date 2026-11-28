@@ -167,6 +167,8 @@ export const enSchedule = {
   'plan.schedule': 'Schedule bake',
   'plan.cantSchedule.tooSoon': 'Pick a ready time that fits first.',
   'plan.cantSchedule.invalid': 'Fix the recipe first.',
+  'plan.tooManyBakes':
+    'You already have {count} planned or active bakes. Finish or cancel one, then schedule this bake.',
   'plan.saveFailed': "Couldn't save the bake. Try again.",
   'plan.retry': 'Retry',
   'plan.loadError': "Couldn't load this plan.",

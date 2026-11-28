@@ -6,6 +6,7 @@
  * valid-looking id that matches no row is also a not-found, decided by the screen's query.
  */
 import { z } from 'zod';
+import { cleanName } from './sanitize';
 
 export const uuidParam = z.uuid();
 const newOrUuid = z.union([z.literal('new'), uuidParam]);
@@ -19,18 +20,9 @@ const loavesParam = z
 
 export const MAX_PREFILL_LENGTH = 200;
 
-// Control, bidi-override, zero-width and line-separator characters.
-/* eslint-disable no-control-regex -- removing control characters is the point */
-const UNSAFE_CHARS = new RegExp(
-  '[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\u061c\\u180e\\u2060-\\u2064\\ufeff]',
-  'g',
-);
-/* eslint-enable no-control-regex */
-
-/** Strips control characters, collapses whitespace, trims, then caps at 200 characters. */
+/** Cleans with the shared allowlist (`sanitize.ts`), then caps at 200 characters. */
 export function cleanPrefill(value: string): string {
-  const stripped = value.replace(UNSAFE_CHARS, ' ');
-  return Array.from(stripped.replace(/\s+/g, ' ').trim()).slice(0, MAX_PREFILL_LENGTH).join('');
+  return cleanName(value, MAX_PREFILL_LENGTH);
 }
 const prefillParam = z.string().transform(cleanPrefill);
 

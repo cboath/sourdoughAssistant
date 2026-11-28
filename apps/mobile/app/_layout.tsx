@@ -31,6 +31,8 @@ function RootStack() {
       <Stack.Screen name="bake/schedule" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="recipe-editor" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="pantry-editor" options={{ headerShown: false, presentation: 'modal' }} />
+      {/* IMPORT-PREVIEW: no params; the file comes from `useImportSession` (SEC-01 M2). */}
+      <Stack.Screen name="import" options={{ presentation: 'modal' }} />
     </Stack>
   );
 }

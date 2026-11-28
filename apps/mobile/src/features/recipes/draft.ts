@@ -2,6 +2,7 @@
  * The recipe editor's draft and its pure operations (screens-recipes.md section 6). No React, no
  * storage: the store in `store.ts` holds one, `recipeService` writes it.
  */
+import { PARENT_CAPS } from '../backup/limits';
 import { validateSteps, type IngredientLine, type StepValidationError } from '@sourdough/core';
 import { SEED_CATALOG } from '../../db/seed';
 import type {
@@ -321,6 +322,16 @@ export function validateDraft(draft: RecipeDraft): DraftValidation {
   if (!draft.ingredients.some((i) => i.role === 'flour')) {
     out.ingredients = t('val.recipe.flour');
     out.issues.push({ target: 'ingredients', message: out.ingredients });
+  }
+  // A backup holds at most this many per recipe (SEC-RN09-02), so the editor stops there too.
+  if (draft.steps.length > PARENT_CAPS.stepsPerRecipe) {
+    out.steps = t('val.recipe.tooManySteps', { count: PARENT_CAPS.stepsPerRecipe });
+    out.issues.push({ target: 'steps', message: out.steps });
+  }
+  if (draft.ingredients.length > PARENT_CAPS.ingredientsPerRecipe) {
+    const message = t('val.recipe.tooManyIngredients', { count: PARENT_CAPS.ingredientsPerRecipe });
+    out.ingredients ??= message;
+    out.issues.push({ target: 'ingredients', message });
   }
   const steps = validateSteps(draft.steps);
   if (!steps.ok) {

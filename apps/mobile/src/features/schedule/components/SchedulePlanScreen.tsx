@@ -25,6 +25,7 @@ import {
   Text,
 } from '../../../ui/components';
 import { haptic } from '../../../ui/haptics';
+import { TooManyOpenBakesError } from '../services/bakeService';
 import { useAnnounce } from '../../../ui/hooks/useAnnounce';
 import { useScreenMargin } from '../../../ui/hooks/useScreenMargin';
 import { useReducedMotion } from '../../../ui/hooks/useReducedMotion';
@@ -376,8 +377,13 @@ function PlanBody({ recipes }: { recipes: RecipeAggregate[] }) {
       router.dismissAll();
       router.navigate(routes.bakes);
       router.push(routes.bake(created.bake.id));
-    } catch {
+    } catch (error) {
       setSaving(false);
+      if (error instanceof TooManyOpenBakesError) {
+        haptic('warning');
+        showSnackbar({ message: t('plan.tooManyBakes', { count: error.limit }) });
+        return;
+      }
       showSnackbar({
         message: t('plan.saveFailed'),
         actionLabel: t('plan.retry'),

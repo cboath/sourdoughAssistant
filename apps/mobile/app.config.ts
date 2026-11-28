@@ -29,16 +29,20 @@ const config: ExpoConfig = {
     permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
     // AN-01 must verify the MERGED manifest (library manifests can re-add these) and that no
     // google-services.json is present.
-    ...(RELEASE
-      ? {
-          blockedPermissions: [
-            'android.permission.INTERNET',
-            'com.google.android.c2dm.permission.RECEIVE',
-          ],
-        }
-      : {}),
+    // The storage permissions come from expo-file-system's manifest (maxSdk 32) and are never used:
+    // the picker and share sheet need none. Blocked in every profile (SEC-RN09-03).
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      ...(RELEASE
+        ? ['android.permission.INTERNET', 'com.google.android.c2dm.permission.RECEIVE']
+        : []),
+    ],
   },
   plugins: [
+    // SECURITY (SEC-RN09-09): expo-sharing is linked for `shareAsync` only. Do NOT add its config
+    // plugin or call `useIncomingShare` / `getSharedPayloads`: that registers share targets and
+    // lets other apps hand this app files. It needs a security review against threat-model M2 first.
     'expo-router',
     'expo-sqlite',
     'expo-localization',

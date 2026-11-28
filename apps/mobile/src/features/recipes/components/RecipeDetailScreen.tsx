@@ -33,6 +33,7 @@ import { haptic } from '../../../ui/haptics';
 import { useAnnounce } from '../../../ui/hooks/useAnnounce';
 import { useFontScale } from '../../../ui/hooks/useFontScale';
 import { useTheme } from '../../../ui/theme';
+import { ExportRecipeSheet } from '../../backup/components/ExportRecipeSheet';
 import { CostCard } from '../../cost/components/CostCard';
 import { computeCostView } from '../../cost/compute';
 import { useDisplayContext } from '../../cost/hooks/useDisplayContext';
@@ -138,6 +139,7 @@ function DetailBody({
   const [perLoafText, setPerLoafText] = useState(String(initial.perLoafG));
   const [perLoafError, setPerLoafError] = useState<string | undefined>();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const scaled = useMemo(
     () => applyScale(baseLines, recipe.yieldLoaves, scale, recipeScale),
@@ -694,6 +696,10 @@ function DetailBody({
           />
         </BottomActionBar>
       ) : null}
+      <ExportRecipeSheet
+        recipe={exportOpen ? aggregate : null}
+        onClose={() => setExportOpen(false)}
+      />
       <ActionSheet
         title={menuOpen ? recipe.name : null}
         onClose={() => setMenuOpen(false)}
@@ -702,6 +708,7 @@ function DetailBody({
             label: t('detail.duplicate'),
             onPress: () => router.push(routes.recipeEditor('new', `?duplicateOf=${recipe.id}`)),
           },
+          { label: t('detail.export'), onPress: () => setExportOpen(true) },
           { label: t('detail.delete'), destructive: true, onPress: () => void remove() },
         ]}
       />

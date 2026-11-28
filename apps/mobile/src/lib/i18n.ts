@@ -3,6 +3,7 @@
  * with DS-02/03/04). Add locales by adding another table and selecting it in `activeTable`.
  * `{name}` placeholders are replaced from `vars`.
  */
+import { enBackup } from './i18n-backup';
 import { enNotifications } from './i18n-notifications';
 import { enLive } from './i18n-live';
 import { enRecipes } from './i18n-recipes';
@@ -13,6 +14,7 @@ export const en = {
   ...enSchedule,
   ...enLive,
   ...enNotifications,
+  ...enBackup,
   'app.name': 'Sourdough Assistant',
   'tabs.bakes': 'Bakes',
   'tabs.recipes': 'Recipes',

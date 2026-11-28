@@ -15,6 +15,7 @@ import type {
   RecipeAggregate,
 } from '../../../db/types';
 import { logger } from '../../../lib/logger';
+import { PARENT_CAPS } from '../../backup/limits';
 import type { Preview } from '../preview';
 import { notifyBakeScheduled } from '../sideEffects';
 import { createLiveOps, type LiveOps } from '../../live/services/liveOps';
@@ -43,6 +44,18 @@ export interface CreateBakeInput {
   zone: string;
   /** The instant the user tapped Schedule. */
   now: EpochMs;
+}
+
+/**
+ * A backup holds at most `PARENT_CAPS.openBakes` planned or active bakes (SEC-RN09-02), so the app
+ * stops creating more: otherwise "Export backup" and restore would refuse the user's own data.
+ */
+export class TooManyOpenBakesError extends Error {
+  readonly limit = PARENT_CAPS.openBakes;
+  constructor() {
+    super('Too many planned or active bakes.');
+    this.name = 'TooManyOpenBakesError';
+  }
 }
 
 export class BakeNotSchedulableError extends Error {
@@ -155,6 +168,8 @@ export function createBakeService(
     ...createLiveOps(repos, onChange),
     async create(input) {
       let created: BakeAggregate;
+      const open = await repos.bakes.list({ statuses: ['scheduled', 'active'] });
+      if (open.length >= PARENT_CAPS.openBakes) throw new TooManyOpenBakesError();
       try {
         created = await repos.bakes.create(buildNewBake(input));
       } catch (error) {

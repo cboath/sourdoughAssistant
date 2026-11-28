@@ -26,4 +26,5 @@ export const routes = {
   permissionAlarm: (bakeId: string) => href(`/bake/schedule/permission-alarm?bakeId=${bakeId}`),
   pantry: href('/pantry'),
   settingsCost: href('/settings/cost'),
+  settingsBackup: href('/settings/backup'),
 } as const;
