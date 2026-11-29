@@ -1,8 +1,15 @@
 /** The non-preview states of IMPORT-PREVIEW: checking, error, restoring and failed (DS-04 sections 11.3, 11.4, 11.6). */
-import { useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  findNodeHandle,
+  ScrollView,
+  View,
+} from 'react-native';
 import { t, tp, type MessageKey } from '../../../lib/i18n';
 import { Button, ContentColumn, Icon, Text } from '../../../ui/components';
+import { useAnnounce } from '../../../ui/hooks/useAnnounce';
 import { useDelayedFlag } from '../../../ui/hooks/useDelayedFlag';
 import { useLocale } from '../../../ui/hooks/useLocale';
 import { useTheme } from '../../../ui/theme';
@@ -41,6 +48,8 @@ function Progress({
     <ContentColumn>
       <View
         testID={testID}
+        accessible
+        accessibilityLabel={`${title}. ${stage}`}
         accessibilityState={{ busy: true }}
         style={{ alignItems: 'center', paddingTop: space.xxxl, gap: space.md }}
       >
@@ -64,6 +73,8 @@ function Progress({
 export function CheckingView({ stage, onCancel }: { stage: CheckStage; onCancel: () => void }) {
   const slow = useDelayedFlag(true, 3000);
   const { space } = useTheme();
+  // The slow note is said once; the stage text is not a live region (it would chatter).
+  useAnnounce(slow ? t('imp.checking.slow') : null, 0);
   return (
     <View>
       <Progress
@@ -134,6 +145,7 @@ function copyFor(error: FlowError, undoMode: boolean, size: string): ErrorCopy {
 
 /** The error layout shared by a rejected file and a failed restore. Nothing was written, and it says so. */
 function ErrorLayout({
+  screenTitle,
   title,
   message,
   details,
@@ -141,6 +153,8 @@ function ErrorLayout({
   children,
   testID,
 }: {
+  /** The screen's own title, spoken first: "Can't use this file" or "Restore didn't happen". */
+  screenTitle: string;
   title: string;
   message: string;
   details?: ReadonlyArray<{ path: string; code: string }>;
@@ -148,19 +162,30 @@ function ErrorLayout({
   children: React.ReactNode;
   testID: string;
 }) {
-  const { space } = useTheme();
+  const { space, size } = useTheme();
   const [open, setOpen] = useState(false);
+  const summaryRef = useRef<ComponentRef<typeof View>>(null);
+  // Focus goes to the full message (title, reason, "Nothing on this phone has changed.") so it is
+  // heard in one piece (DS-04 section 11.11, DR3-06).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const node = summaryRef.current ? findNodeHandle(summaryRef.current) : null;
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
       <ContentColumn>
         <View
+          ref={summaryRef}
           testID={testID}
           accessible
           accessibilityRole="alert"
-          accessibilityLabel={`${t('imp.title.error')}. ${title}. ${message} ${t('imp.err.nothingChanged')}`}
+          accessibilityLabel={`${screenTitle === title ? '' : `${screenTitle}. `}${title}. ${message} ${t('imp.err.nothingChanged')}`}
           style={{ alignItems: 'center', paddingTop: space.xxl, gap: space.md }}
         >
-          <Icon name="error" size={48} color="danger" />
+          <Icon name="error" size={size.iconHero} color="danger" />
           <Text variant="title2" heading style={{ textAlign: 'center' }}>
             {title}
           </Text>
@@ -231,6 +256,7 @@ export function ErrorView({
   return (
     <ErrorLayout
       testID="import-error"
+      screenTitle={t('imp.title.error')}
       title={copy.title}
       message={copy.message}
       details={showDetails ? error.details : undefined}
@@ -267,15 +293,19 @@ export function ErrorView({
 export function FailedView({
   failure,
   onTryAgain,
+  onShareDiagnostics,
   onClose,
 }: {
   failure: RestoreFailure;
   onTryAgain: () => void;
+  /** Offered for a transaction failure only (DS-04 section 11.6); a full disk isn't a bug. */
+  onShareDiagnostics?: () => void;
   onClose: () => void;
 }) {
   return (
     <ErrorLayout
       testID="import-failed"
+      screenTitle={t('imp.fail.t')}
       title={t('imp.fail.t')}
       message={failure === 'safety' ? t('imp.fail.safety') : t('imp.fail.tx')}
     >
@@ -285,6 +315,15 @@ export function FailedView({
         onPress={onTryAgain}
         testID="import-try-again"
       />
+      {failure !== 'safety' && onShareDiagnostics ? (
+        <Button
+          fullWidth
+          variant="outline"
+          label={t('common.shareDiagnostics')}
+          onPress={onShareDiagnostics}
+          testID="import-share-diagnostics"
+        />
+      ) : null}
       <Button
         fullWidth
         variant="text"

@@ -8,7 +8,7 @@ import { useRepositories } from '../../../state/repositories';
 import { EmptyState, ListRow, SearchField, Sheet, Skeleton } from '../../../ui/components';
 import { useTheme } from '../../../ui/theme';
 import { useRecipes } from '../../recipes/hooks/useRecipes';
-import { ExportRecipeSheet } from './ExportRecipeSheet';
+import { useExportRecipeForm } from './ExportRecipeSheet';
 
 export interface RecipePickSheetProps {
   visible: boolean;
@@ -40,6 +40,8 @@ export function RecipePickSheet({ visible, onClose, openerRef }: RecipePickSheet
     setChosen(null);
     onClose();
   };
+
+  const form = useExportRecipeForm(chosen, close);
 
   const choose = async (id: string) => {
     const aggregate = await repo.get(id);
@@ -88,18 +90,22 @@ export function RecipePickSheet({ visible, onClose, openerRef }: RecipePickSheet
     );
   }
 
+  // One sheet: choosing a recipe swaps the list for the export form in place (DS-04 section 4.2).
+  // Two modals changing places in one render can fail silently on iOS (DR3-04).
   return (
     <>
       <Sheet
-        visible={visible && chosen === null}
+        visible={visible}
         onClose={close}
-        title={t('exp.pick.title')}
+        title={chosen ? t('exp.title', { name: chosen.recipe.name }) : t('exp.pick.title')}
         openerRef={openerRef}
-        testID="recipe-pick-sheet"
+        closeLabel={chosen ? t('common.cancel') : t('common.done')}
+        footer={chosen ? form.footer : undefined}
+        testID={chosen ? 'export-recipe-sheet' : 'recipe-pick-sheet'}
       >
-        {body}
+        {chosen ? form.content : body}
       </Sheet>
-      <ExportRecipeSheet recipe={visible ? chosen : null} onClose={close} openerRef={openerRef} />
+      {form.extras}
     </>
   );
 }

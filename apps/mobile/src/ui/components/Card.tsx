@@ -5,6 +5,8 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useTheme } from '../theme';
 
 export interface CardProps {
+  /** `sunken`: a read-only information block (`surfaceSunken`, no elevation), never tappable. */
+  variant?: 'raised' | 'sunken';
   children: ReactNode;
   /** Makes the whole card one pressable focus stop. Then `accessibilityLabel` is required. */
   onPress?: () => void;
@@ -19,6 +21,7 @@ export interface CardProps {
 }
 
 export function Card({
+  variant = 'raised',
   children,
   onPress,
   onLongPress,
@@ -32,11 +35,16 @@ export function Card({
   const { color, radius, space, elevation, isDark, size } = useTheme();
   const reduceMotion = useReducedMotion();
   const focus = useFocusRing();
+  const sunken = variant === 'sunken' && !onPress;
   const base: ViewStyle = {
-    backgroundColor: isDark ? color.surfaceRaised : color.surface,
+    backgroundColor: sunken ? color.surfaceSunken : isDark ? color.surfaceRaised : color.surface,
     borderRadius: radius.md,
     padding: space.lg,
-    ...(isDark ? { borderWidth: size.borderWidth, borderColor: color.border } : elevation.level1),
+    ...(sunken
+      ? null
+      : isDark
+        ? { borderWidth: size.borderWidth, borderColor: color.border }
+        : elevation.level1),
   };
   if (!onPress) {
     return (

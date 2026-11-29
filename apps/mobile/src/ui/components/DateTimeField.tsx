@@ -124,7 +124,12 @@ export function DateTimeField({
         </View>
       ) : null}
       {Platform.OS === 'ios' ? (
-        <Sheet visible={open} onClose={() => setOpen(false)} title={label}>
+        <Sheet
+          visible={open}
+          onClose={() => setOpen(false)}
+          title={label}
+          closeLabel={t('common.cancel')}
+        >
           {draft ? (
             <View style={{ padding: space.lg, gap: space.lg }}>
               <DateTimePicker

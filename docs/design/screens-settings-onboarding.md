@@ -3,6 +3,7 @@
 DS-04 · 2026-11-26 · ux-ui-designer
 Inputs: `docs/design/flows.md`, `tokens.md`, `components.md` (DS-01) · `docs/design/screens-recipes.md` (DS-02) · `docs/architecture.md` §4, §10 to §13, §15 · ADR 0011, 0012, 0015 · `docs/security/threat-model.md` (M3, M4, L4, L6, informational) · `apps/mobile/src/state/settings.ts`, `src/db/types.ts` (`Settings`), `src/lib/locale.ts` · `docs/data-model.md` §2 (settings CHECKs)
 Consumers: RN-09 (backup, import, export), RN-10 (onboarding, settings, a11y fixes), DR-03 (review against this file, using the checklist in §16), QA-06, SEC-02
+Revised by DR-03 (2026-11-28): accepted RN-10 deviations folded in (§4.2, §4.6, §7.1, §8.1, §10.1–10.3, §13), §9 preparing label and 30-day footnote, §11.1 failed-state title, §11.10 currency copy, §11.11 announcements, §15.2 status. Findings: `review-m6.md`.
 
 Screens and components use **DS-01 names**. Values are **token names**: no raw hex, px or ms. Field names in `code` match `src/db/types.ts` (camelCase) and `data-model.md` (snake_case columns).
 
@@ -233,7 +234,7 @@ Write failure on any step: `Snackbar` `common.saveFailed` [Retry]; the user stay
 - `app_meta.lastBackupExportedAt` (**new key**, §15.2 Q-A1).
 
 ### 4.2 Layout (top to bottom)
-Header: iOS large title "Settings" over an inset grouped list (`surfaceSunken` background, `surface` rows, `radius.md` sections). Android top app bar "Settings", full-bleed list with M3 subheaders and `border` dividers.
+Header: iOS large title "Settings"; Android top app bar "Settings". **Both platforms use a full-bleed list** (`surface` rows on `background`), with `SectionHeader`s and hairline `border` dividers between rows, inset by the leading-icon width. Rows are centered at `layout.maxContentWidth` in landscape. (DR-03: the RN-10 deviation from the iOS inset grouped style is accepted; a plain list is valid HIG and keeps one list component. Inset grouped can return with a brand pass.)
 
 All rows are `ListRow navigation` unless noted. Trailing values are `body textSecondary`.
 
@@ -319,7 +320,8 @@ Notes:
 
 ### 4.6 Platform
 - iOS: rows 1 to 4, 6, 7, 10 show chevrons. Rows 8 and 9 show no chevron (they open system UI or a sheet).
-- Android: no chevrons (M3). Leading icons on every row for scannability: `straighten`, `bedtime`, `oven_gen` (fallback `local_fire_department`), `notifications`, `light_mode`, `sell`, `backup`, `file_download`, `ios_share`, `info`. iOS uses the SF equivalents (`ruler`, `moon`, `oven`, `bell`, `sun.max`, `tag`, `externaldrive`, `square.and.arrow.down`, `square.and.arrow.up`, `info.circle`) in the native style without colored squares.
+- Android: no chevrons (M3).
+- Leading icons on every row, on **both platforms, from the one Material family** (`components.md` §4: one icon family in v1; SF Symbols only for share, overflow and back): `straighten`, `bedtime` (or `nights_stay`), an oven glyph (`oven_gen` where the icon set has it, else `local_fire_department`; never `microwave`), `notifications`, `light_mode`, `sell`/`local_offer`, `backup`, `file_download`, `ios_share`, `info`. No colored squares. (DR-03 correction: the earlier "SF equivalents on iOS" contradicted `components.md` §4.)
 
 ---
 
@@ -418,7 +420,7 @@ Both steppers are `role="adjustable"` ("Loaves per oven load, 2 loaves"; "Time b
 4. **Example card** (`Card`, `surfaceSunken`, no elevation, not tappable), live:
    - When a recipe with a complete cost exists (first favorite, else most recently updated): `settings.cost.example` ("Country loaf costs $1.39 a loaf. Suggested price: $4.17.").
    - Otherwise: the same sentence with a generic cost of one major unit ("A loaf that costs $1.00 …").
-5. **Currency** read-only `ListRow value`: "Currency · US dollar (USD)". Subtitle `settings.cost.currency.help`. (No picker in v1, A5.)
+5. **Currency** read-only `ListRow value`: "Currency · USD ($)" (`settings.cost.currency.value` "{code} ({symbol})"). Where the engine has `Intl.DisplayNames` (feature-detected, as `pantry/format.ts` `currencyName` does), show "US dollar (USD)" instead. The accessibility label always uses the currency name when available ("Currency, US dollar"), else the code. Subtitle `settings.cost.currency.help`. (No picker in v1, A5. DR-03: Hermes has no `Intl.DisplayNames`, so the code + symbol form is the accepted default.)
 6. Footnote `settings.cost.scope`.
 
 ### 7.2 Behavior
@@ -472,7 +474,8 @@ Both steppers are `role="adjustable"` ("Loaves per oven load, 2 loaves"; "Time b
    The icon is decorative; the title carries the state.
 2. **Android only, `SectionHeader` "Delivery"**:
    - `ListRow value` "Alarms and reminders" · "Allowed" / "Not allowed". Tap opens the same system screen as `rem.allowAlarms`.
-   - `ListRow value` "Battery optimization" · "Off" / "On". When On, the subtitle is `rem.battery.on` and tapping opens `Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`.
+   - `ListRow value` "Battery optimization" · "Off" / "On". When On, the subtitle is `rem.battery.on` and tapping opens `Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`. **While the status is unknown** (no native module yet, AN-01), the row shows no value, keeps the `rem.battery.on` subtitle as advice, and stays tappable. Never guess a value. (DR-03: accepted interim for internal testing; the status is required before the Play production release.)
+   - The "Alarms and reminders" value is also blank while the exact-alarm status is unknown.
    - A collapsed row `rem.battery.tips` ("Tips for {brand} phones") expands in place to 2 to 4 short sentences for the detected manufacturer (`Platform.constants.Manufacturer`: Samsung, Xiaomi/Redmi/POCO, OnePlus/OPPO/realme, Huawei/Honor, Google, other). The text is bundled; no network (ADR 0011).
 3. **iOS only**: footnote `rem.ios.focus` under the card.
 4. **`SectionHeader` "Heads-up before each step"**: radio list Off · 5 · 10 · 15 · 30 · 60 min (`headsUpMin`). Footer `rem.headsUp.help` and `rem.headsUp.scope`.
@@ -548,6 +551,7 @@ Battery tip strings (`rem.tips.samsung`, `.xiaomi`, `.oneplus`, `.huawei`, `.goo
    - Footnote `backup.restore.help`.
 4. **`SectionHeader` "Undo last restore"**, shown only when a safety copy exists:
    - `ListRow navigation` title `backup.undo`, subtitle `backup.undo.sub` ("Puts back this phone's data from before {date}").
+   - Footnote `backup.undo.expires` ("The saved copy is removed after 30 days."). The safety copy expires after 30 days (SEC-RN09-05).
 5. Bottom padding `space.xxl`.
 
 ### 9.2 Export flow and states
@@ -568,7 +572,7 @@ flowchart TD
 | State | Treatment |
 |---|---|
 | Idle | As 9.1 |
-| Preparing | Export button `loading` (label stays, spinner, `busy`), Restore button disabled. Typical under 1 s |
+| Preparing | Export button `loading`: the label becomes `backup.preparing` "Preparing backup…", spinner after 300 ms, `busy`. Restore button disabled. Typical under 1 s |
 | Share sheet open | Native |
 | Write / size / validation failure | Native alert (copy §9.5). No file is shared |
 | Sharing unavailable (`Sharing.isAvailableAsync()` false) | Alert `backup.err.noShare` |
@@ -599,6 +603,7 @@ flowchart TD
 | `backup.section.undo` | Undo last restore |
 | `backup.undo` | Undo last restore |
 | `backup.undo.sub` | Puts back this phone's data from before {date}. |
+| `backup.undo.expires` | The saved copy is removed after {days} days. |
 | `backup.exported` | Backup file created. Keep it somewhere safe. |
 | `backup.err.title` | Couldn't create the backup |
 | `backup.err.write` | The file couldn't be saved. Free up some space on your phone and try again. |
@@ -623,7 +628,7 @@ flowchart TD
    - H1 option (a), no `expo-updates`: `about.privacy.noNetwork`.
    - H1 option (b): `about.privacy.updates`.
    - Always: `about.privacy.osBackup` (ADR 0015 §6: the OS backup may include app data).
-3. `ListRow navigation` `about.policy`, trailing `open_in_new` / `arrow.up.right.square` icon. Opens the privacy policy URL (Q9) in the system browser (`Linking.openURL`; not an in-app web view). Hint `about.policy.hint`.
+3. `ListRow navigation` `about.policy`, trailing `open_in_new` / `arrow.up.right.square` icon. Opens the privacy policy URL (Q9) in the system browser (`Linking.openURL`; not an in-app web view). Hint `about.policy.hint`. **Until the URL exists** (Q-C6, `PRIVACY_POLICY_URL` is `null`): tapping shows an alert `about.policy.tbd.title` / `about.policy.tbd` [OK], no trailing `open_in_new` icon, and no "Opens in your browser" hint. Never open a guessed address.
 4. **`SectionHeader` "Help"**: `ListRow navigation` `about.diagnostics` → `DIAG-SHARE`. Subtitle `about.diagnostics.sub`.
 5. *(Optional, flag `flags.licenses`)* `ListRow navigation` "Open-source licenses" → a plain list screen. Ship only if RN-10 can generate the list at build time without a new runtime dependency.
 
@@ -653,6 +658,8 @@ Layout (iOS form sheet, medium/large detents; Android modal bottom sheet):
 | `about.privacy.osBackup` | Your phone's own backup (iCloud or Google) may include this app's data, depending on your phone's settings. |
 | `about.policy` | Privacy policy |
 | `about.policy.hint` | Opens in your browser. |
+| `about.policy.tbd.title` | Privacy policy |
+| `about.policy.tbd` | The privacy policy isn't published yet. It will be linked here before release. |
 | `about.section.help` | Help |
 | `about.diagnostics` | Share diagnostics |
 | `about.diagnostics.sub` | Send a file that helps fix problems. |
@@ -660,7 +667,7 @@ Layout (iOS form sheet, medium/large detents; Android modal bottom sheet):
 | `diag.body` | If something went wrong, this file helps fix it. You choose where it goes; nothing is sent automatically. |
 | `diag.included` | Included |
 | `diag.inc.app` | App version and build |
-| `diag.inc.device` | Phone model and system version |
+| `diag.inc.device` | Phone model and system version (Android: `Build.MODEL`. iOS: only "iPhone" or "iPad" from React Native's constants, because the exact model needs `expo-device`; accepted in DR-03) |
 | `diag.inc.events` | Recent app events with times, like "reminders scheduled" or "restore failed" |
 | `diag.inc.settings` | Your settings, like oven capacity and quiet hours |
 | `diag.never` | Never included |
@@ -696,6 +703,7 @@ Layout (iOS form sheet, medium/large detents; Android modal bottom sheet):
 | Recipe preview | `imp.title.recipe` "Import recipe" |
 | Error | `imp.title.error` "Can't use this file" |
 | Restoring | `imp.title.restoring` "Restoring" |
+| Failed (safety copy or transaction, §11.6) | `imp.fail.t` "Restore didn't happen". **Never** "Can't use this file": the file passed every check, and saying otherwise tells the user to throw away a good backup (DR-03) |
 
 ### 11.2 State machine
 
@@ -877,7 +885,7 @@ Write failure: stays on the preview, `Snackbar` `common.saveFailed` [Retry].
 | `imp.count.included` | Included |
 | `imp.backup.localBakes` | {count, plural, one {Your planned or in-progress bake on this phone will be replaced, and its reminders removed.} other {Your # planned or in-progress bakes on this phone will be replaced, and their reminders removed.}} |
 | `imp.backup.reminders` | {count, plural, one {Reminders will be set again for # bake.} other {Reminders will be set again for # bakes.}} Steps that are already past won't remind you. |
-| `imp.backup.currency` | This backup's prices were entered in {fileCurrency}. This phone uses {phoneCurrency}, so the same numbers will show in {phoneCurrency}. They aren't converted. |
+| `imp.backup.currency` | Prices in this backup are in {fileCurrency} and will stay in {fileCurrency}, even though this phone uses {phoneCurrency}. Nothing is converted. (Q-A3 resolved by RN-09 per ADR 0012: the backup's currency is kept as `currency_override`.) |
 | `imp.backup.upgraded` | Made by an earlier version of the app. It will be updated as it's restored. |
 | `imp.backup.safety` | Before restoring, the app keeps a copy of this phone's data so you can undo. |
 | `imp.backup.restore` | Restore this backup |
@@ -929,6 +937,7 @@ Write failure: stays on the preview, `Snackbar` `common.saveFailed` [Retry].
 
 ### 11.11 Accessibility
 - On open, focus goes to the title; the state title change is announced (Checking → Restore backup / Can't use this file).
+- **One announcement per state change** (DR-03). Entering the backup preview announces title + warning(s) as one string ("Restore backup. Restoring replaces everything on this phone. Your 2 planned or in-progress bakes on this phone will be replaced…"), every time a preview opens, not once per session. Error and failed states announce title + message + `imp.err.nothingChanged` as one string (see the last bullet).
 - Count rows are one stop each: "Recipes, 12". The two count sections are headed groups, so a screen-reader user can compare "In this backup" and "On this phone now".
 - The warning banner is `role="alert"` on first appearance only.
 - The destructive button's hint: "Asks you to confirm before anything changes."
@@ -987,7 +996,7 @@ The format list is a radiogroup "Format". The prices row is `role="switch"`. Foc
 
 | Topic | iOS | Android |
 |---|---|---|
-| Settings list | Inset grouped, large title, chevrons on navigation rows | Full-bleed list, M3 subheaders, leading icons, no chevrons |
+| Settings list | Full-bleed list with dividers, large title, Material leading icons, chevrons on navigation rows (DR-03) | Full-bleed list, M3 subheaders, leading icons, no chevrons |
 | Time picker (quiet hours) | Sheet with time wheels, "Done" | M3 `TimePickerDialog` |
 | Onboarding chrome | No nav bar on step 1; transparent nav bar with back on 2 and 3 | No app bar on step 1; app bar with back on 2 and 3; system back on step 1 exits |
 | Import modal | Page sheet, large detent, Cancel leading, swipe-dismiss blocked while busy | Full-screen dialog, X leading, back consumed while restoring |
@@ -1036,6 +1045,8 @@ Rationale: the glyph is a scored boule on a board. It reads at 29 pt and in the 
 16. **New component mode:** `DateTimeField` time-only.
 
 ### 15.2 Questions for the architect (AR-01 owner) and RN-09/RN-10
+
+> **Status (DR-03, 2026-11-28):** all resolved in RN-09/RN-10 (plan §9). Q-A1 yes, device-local `app_meta` keys. Q-A2 done. Q-A3 the backup's currency is kept (`currency_override`) with the info banner; copy updated in §11.10. Q-A4 the exporter checks 10 MB / 1 MB. Q-A5 `satest:` confirmed. Q-A6 the logger refuses price keys. Q-A7 kept, or set to now when null. Q-A8 `orientation: 'default'`. The questions are kept below for the record.
 - **Q-A1. New `app_meta` keys:** `lastBackupExportedAt` and `lastRestoreSafetyAt`. Both are device-local (not in the JSON backup). OK?
 - **Q-A2. Route map:** remove `onboarding/notifications.tsx`; add `useImportSession` (`src/features/backup/store.ts`) as the only way a file reaches `app/import.tsx`.
 - **Q-A3. Currency across devices.** Pantry prices carry no currency, so a EUR backup restored on a USD phone shows the same numbers as dollars. I've specified an info banner only (§11.5). Is that acceptable for v1, or should restore be blocked when currencies differ? (Chris's two phones share a region, so it doesn't affect the M6 test.)

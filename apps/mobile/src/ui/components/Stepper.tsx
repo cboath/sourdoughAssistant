@@ -15,6 +15,8 @@ export interface StepperProps {
   step?: number;
   /** Visible and spoken value ("2 loaves"). Defaults to the number. */
   formatValue?: (value: number) => string;
+  /** What a screen reader says for the value when the visible text reads badly ("10 min"). */
+  spokenValue?: (value: number) => string;
   /** Short visible unit next to the number ("loaves"). */
   unitLabel?: string;
   testID?: string;
@@ -68,6 +70,7 @@ export function Stepper({
   max,
   step = 1,
   formatValue,
+  spokenValue,
   unitLabel,
   testID,
 }: StepperProps) {
@@ -88,7 +91,7 @@ export function Stepper({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityValue={{ min, max, now: value, text }}
+      accessibilityValue={{ min, max, now: value, text: spokenValue ? spokenValue(value) : text }}
       accessibilityActions={[
         { name: 'increment', label: t('common.increase') },
         { name: 'decrement', label: t('common.decrease') },

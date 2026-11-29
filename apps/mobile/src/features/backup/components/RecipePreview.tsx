@@ -2,7 +2,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { t, tp } from '../../../lib/i18n';
+import { t, tp, type MessageKey } from '../../../lib/i18n';
 import {
   Banner,
   BottomActionBar,
@@ -15,7 +15,13 @@ import {
 } from '../../../ui/components';
 import { useLocale } from '../../../ui/hooks/useLocale';
 import { useTheme } from '../../../ui/theme';
-import { formatDuration, formatGrams, formatPercent } from '../../recipes/format';
+import {
+  formatDuration,
+  formatGrams,
+  formatPercent,
+  spokenDuration,
+  speakable,
+} from '../../recipes/format';
 import type { PlannedLine } from '../recipeFile';
 import type { FlowState } from '../useImportFlow';
 
@@ -36,7 +42,12 @@ export function RecipePreview({ state, onImport }: { state: RecipeState; onImpor
       variant="value"
       title={item.name}
       value={formatGrams(item.amountG, locale)}
-      subtitle={item.match === 'existing' ? t('imp.recipe.matches') : undefined}
+      subtitle={[
+        t(`ingr.role.${item.role}` as MessageKey),
+        item.match === 'existing' ? t('imp.recipe.matches') : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       trailing={
         item.match === 'new' ? (
           item.unpriced ? (
@@ -49,7 +60,8 @@ export function RecipePreview({ state, onImport }: { state: RecipeState; onImpor
       trailingPlacement="below"
       accessibilityLabel={[
         item.name,
-        formatGrams(item.amountG, locale),
+        t(`ingr.role.${item.role}` as MessageKey),
+        speakable(formatGrams(item.amountG, locale)),
         item.match === 'existing' ? t('imp.recipe.matches') : t('imp.recipe.newItem'),
         item.match === 'new' && item.unpriced ? t('status.unpriced') : null,
       ]
@@ -72,7 +84,19 @@ export function RecipePreview({ state, onImport }: { state: RecipeState; onImpor
             {source === 'json' ? t('imp.recipe.source.json') : t('imp.recipe.source.text')}
           </Text>
         </View>
-        <Text variant="callout" numeric testID="import-summary">
+        <Text
+          variant="callout"
+          numeric
+          accessibilityLabel={[
+            tp('imp.recipe.n.ingredients', plan.lines.length),
+            tp('imp.recipe.n.steps', plan.steps.length),
+            tp('imp.recipe.n.loaves', plan.loaves),
+            plan.hydrationPct === null
+              ? t('imp.recipe.noHydration')
+              : `${speakable(hydration)} hydration`,
+          ].join(', ')}
+          testID="import-summary"
+        >
           {t('imp.recipe.summary', {
             ingredients: tp('imp.recipe.n.ingredients', plan.lines.length),
             steps: tp('imp.recipe.n.steps', plan.steps.length),
@@ -88,6 +112,7 @@ export function RecipePreview({ state, onImport }: { state: RecipeState; onImpor
               actions={[
                 {
                   label: showLines ? t('imp.recipe.hideLines') : t('imp.recipe.showLines'),
+                  expanded: showLines,
                   onPress: () => setShowLines((v) => !v),
                 },
               ]}
@@ -171,6 +196,7 @@ export function RecipePreview({ state, onImport }: { state: RecipeState; onImpor
                 variant="value"
                 title={step.name}
                 value={formatDuration(step.durationMin, locale)}
+                accessibilityLabel={`${step.name}, ${spokenDuration(step.durationMin, locale)}`}
               />
             ))
           : null}

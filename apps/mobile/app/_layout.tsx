@@ -24,6 +24,8 @@ function RootStack() {
   return (
     <Stack screenOptions={options}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {/* First-run setup. Swipe-back is off: the first step has nothing behind it. */}
+      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen
         name="bake/[id]"
         options={{ headerShown: false, presentation: 'fullScreenModal' }}

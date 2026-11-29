@@ -2,7 +2,7 @@
  * Locale-aware parsing of typed numbers (grams, percentages, counts). Money goes through core
  * `parseMoneyInput` instead. Pure, so it runs in plain Node tests.
  */
-import { decimalSeparator as coreDecimalSeparator } from '@sourdough/core';
+import { decimalSeparator as coreDecimalSeparator, normalizeDigits } from '@sourdough/core';
 
 export type NumberParse =
   { ok: true; value: number; decimals: number } | { ok: false; reason: 'empty' | 'nan' };
@@ -17,9 +17,16 @@ export function decimalSeparator(locale: string): string {
  * separators and spaces are not accepted. Never rounds: `decimals` reports what was typed.
  */
 export function parseNumberInput(text: string, locale: string): NumberParse {
-  const trimmed = text.trim().replace(/\s+/g, '');
+  // Digits typed or formatted in Arabic-Indic, Persian, Devanagari or Bengali read as ASCII, and
+  // the Arabic decimal and group marks as "." and ",".
+  const trimmed = normalizeDigits(text)
+    .replace(/\u066b/g, '.')
+    .replace(/\u066c/g, ',')
+    .trim()
+    .replace(/\s+/g, '');
   if (trimmed === '') return { ok: false, reason: 'empty' };
-  const sep = decimalSeparator(locale);
+  const localeSep = decimalSeparator(locale);
+  const sep = localeSep === '\u066b' ? '.' : localeSep;
   const group = sep === ',' ? '.' : ',';
   // Pasted "1,000" or "1.000,5": drop the group separator only when it forms valid thousands groups.
   const groupedPattern = new RegExp(`^-?\\d{1,3}(\\${group}\\d{3})+(\\${sep}\\d*)?$`);

@@ -28,6 +28,7 @@ import { haptic } from '../../../ui/haptics';
 import { useTheme } from '../../../ui/theme';
 import { useScreenSearch } from '../../../ui/useScreenSearch';
 import { useDisplayContext } from '../../cost/hooks/useDisplayContext';
+import { useStartImport } from '../../backup/hooks';
 import { formatRatioPercent, speakable } from '../format';
 import {
   useAddStarterRecipes,
@@ -143,6 +144,9 @@ export function RecipeListScreen() {
 
   const [menuFor, setMenuFor] = useState<RecipeSummary | null>(null);
   const menu = setMenuFor;
+  // The list's own overflow: "Import recipe" (DS-02 section 5.2, RN-09 follow-up).
+  const [listMenuOpen, setListMenuOpen] = useState(false);
+  const importRecipe = useStartImport('recipe');
 
   const renderItem = useCallback(
     ({ item: recipe }: { item: RecipeSummary }) => {
@@ -293,10 +297,19 @@ export function RecipeListScreen() {
         options={{
           title: t('recipes.title'),
           headerLargeTitle: Platform.OS === 'ios',
-          headerRight: () =>
-            Platform.OS === 'ios' ? (
-              <IconButton icon="plus" accessibilityLabel={t('recipes.new')} onPress={newRecipe} />
-            ) : null,
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <IconButton
+                icon="more"
+                accessibilityLabel={t('common.moreOptions')}
+                onPress={() => setListMenuOpen(true)}
+                testID="recipes-overflow"
+              />
+              {Platform.OS === 'ios' ? (
+                <IconButton icon="plus" accessibilityLabel={t('recipes.new')} onPress={newRecipe} />
+              ) : null}
+            </View>
+          ),
           ...search.headerOptions,
         }}
       />
@@ -345,6 +358,17 @@ export function RecipeListScreen() {
       ) : null}
       <View style={{ flex: 1 }}>{body}</View>
       <Fab label={t('recipes.new')} onPress={newRecipe} testID="recipes-fab" />
+      <ActionSheet
+        title={listMenuOpen ? t('recipes.title') : null}
+        onClose={() => setListMenuOpen(false)}
+        actions={[
+          {
+            label: t('recipes.import'),
+            disabled: importRecipe.busy,
+            onPress: () => void importRecipe.start(),
+          },
+        ]}
+      />
       <ActionSheet
         title={menuFor?.name ?? null}
         onClose={() => setMenuFor(null)}

@@ -28,7 +28,7 @@ const GLYPHS = {
   chevronLeft: 'chevron-left',
   chevronDown: 'expand-more',
   chevronUp: 'expand-less',
-  oven: 'microwave',
+  oven: 'local-fire-department',
   more: Platform.OS === 'ios' ? 'more-horiz' : 'more-vert',
   minus: 'remove',
   plus: 'add',
@@ -49,6 +49,16 @@ const GLYPHS = {
   arrowBack: 'arrow-back',
   checkCircle: 'check-circle',
   play: 'play-arrow',
+  straighten: 'straighten',
+  bell: 'notifications',
+  bellActive: 'notifications-active',
+  backup: 'backup',
+  download: 'file-download',
+  share: 'ios-share',
+  openInNew: 'open-in-new',
+  block: 'block',
+  restore: 'restore',
+  lightMode: 'light-mode',
 } as const satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;

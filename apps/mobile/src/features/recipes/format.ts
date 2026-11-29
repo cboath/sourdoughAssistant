@@ -1,6 +1,6 @@
 /** Shared number formatting for recipe, cost and pantry screens (screens-recipes.md section 0.2). */
 import { formatAmount, percent, type ConversionFactors, type UnitSystem } from '@sourdough/core';
-import { t, type MessageKey } from '../../lib/i18n';
+import { t, tp, type MessageKey } from '../../lib/i18n';
 
 /** `77.3` -> "77.3%" (de-DE "77,3 %"). `dp` decimals, default 1. */
 export function formatPercent(value: number, locale: string, dp = 1): string {
@@ -40,16 +40,23 @@ export function amountDisplay(
   };
 }
 
-/** `45 min`, `6 h`, `6 h 30 min`, `1 d 4 h` */
+/** `45 min`, `6 h`, `6 h 30 min`, `1 d 4 h` (unit words come from the i18n layer, DR1-32). */
 export function formatDuration(minutes: number, locale: string): string {
   const total = Math.max(0, Math.round(minutes));
   const n = (v: number) => new Intl.NumberFormat(locale).format(v);
   const d = Math.floor(total / 1440);
   const h = Math.floor((total % 1440) / 60);
   const m = total % 60;
-  if (d > 0) return h > 0 ? `${n(d)} d ${n(h)} h` : `${n(d)} d`;
-  if (h > 0) return m > 0 ? `${n(h)} h ${n(m)} min` : `${n(h)} h`;
-  return `${n(m)} min`;
+  const join = (first: string, second: string) => t('duration.fmt.join', { first, second });
+  if (d > 0) {
+    const days = t('duration.fmt.d', { n: n(d) });
+    return h > 0 ? join(days, t('duration.fmt.h', { n: n(h) })) : days;
+  }
+  if (h > 0) {
+    const hours = t('duration.fmt.h', { n: n(h) });
+    return m > 0 ? join(hours, t('duration.fmt.min', { n: n(m) })) : hours;
+  }
+  return t('duration.fmt.min', { n: n(m) });
 }
 
 /** `30 min–2 h`; `5–8 h` when both are whole hours. */
@@ -57,23 +64,25 @@ export function formatRange(minMin: number, maxMin: number, locale: string): str
   const wholeHours = minMin % 60 === 0 && maxMin % 60 === 0 && minMin >= 60;
   if (wholeHours && maxMin < 1440) {
     const n = (v: number) => new Intl.NumberFormat(locale).format(v / 60);
-    return `${n(minMin)}–${n(maxMin)} h`;
+    return t('duration.fmt.rangeHours', { from: n(minMin), to: n(maxMin) });
   }
-  return `${formatDuration(minMin, locale)}–${formatDuration(maxMin, locale)}`;
+  return t('duration.fmt.rangeJoin', {
+    from: formatDuration(minMin, locale),
+    to: formatDuration(maxMin, locale),
+  });
 }
 
 /** Spoken form of `formatDuration`, for accessibility labels. */
 export function spokenDuration(minutes: number, locale: string): string {
   const total = Math.max(0, Math.round(minutes));
   const n = (v: number) => new Intl.NumberFormat(locale).format(v);
-  const unit = (v: number, one: string) => `${n(v)} ${one}${v === 1 ? '' : 's'}`;
   const d = Math.floor(total / 1440);
   const h = Math.floor((total % 1440) / 60);
   const m = total % 60;
   const parts = [
-    d > 0 ? unit(d, 'day') : '',
-    h > 0 ? unit(h, 'hour') : '',
-    m > 0 || total === 0 ? unit(m, 'minute') : '',
+    d > 0 ? tp('duration.spoken.day', d, { count: n(d) }) : '',
+    h > 0 ? tp('duration.spoken.hour', h, { count: n(h) }) : '',
+    m > 0 || total === 0 ? tp('duration.spoken.minute', m, { count: n(m) }) : '',
   ].filter(Boolean);
   return parts.join(' ');
 }

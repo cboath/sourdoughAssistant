@@ -132,7 +132,7 @@ export const enBackup = {
   'imp.backup.currency':
     'Prices in this backup are in {fileCurrency} and will stay in {fileCurrency}, even though this phone uses {phoneCurrency}. Nothing is converted.',
   'imp.backup.upgraded':
-    'Made by an earlier version of the app. It will be updated as it is restored.',
+    "Made by an earlier version of the app. It will be updated as it's restored.",
   'imp.backup.safety':
     "Before restoring, the app keeps a copy of this phone's data so you can undo.",
   'imp.backup.restore': 'Restore this backup',

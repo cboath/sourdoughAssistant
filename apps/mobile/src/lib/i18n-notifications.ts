@@ -23,7 +23,7 @@ export const enNotifications = {
   'notif.ready.body': '{recipe}',
   // Not in the design doc (DS-04 SET-REMINDERS owns the final wording).
   'notif.test.title': 'Test reminder',
-  'notif.test.body': 'Your reminders are working.',
+  'notif.test.body': 'This is how step reminders look.',
 
   'channel.steps.name': 'Bake steps',
   'channel.steps.desc': "Alerts when it's time to start a step or a fold.",

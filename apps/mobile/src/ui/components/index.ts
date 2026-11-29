@@ -31,6 +31,7 @@ export * from './Stepper';
 export * from './StatusTag';
 export * from './Switch';
 export * from './Text';
+export * from './TimeField';
 export * from './TextField';
 export * from './UnitPicker';
 export * from './RouteErrorBoundary';

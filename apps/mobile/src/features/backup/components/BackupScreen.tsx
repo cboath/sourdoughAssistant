@@ -8,6 +8,8 @@ import { logger } from '../../../lib/logger';
 import { showSnackbar } from '../../../state/snackbar';
 import { Button, ContentColumn, Icon, ListRow, SectionHeader, Text } from '../../../ui/components';
 import { haptic } from '../../../ui/haptics';
+import { alertWithDiagnostics } from '../../diagnostics/alert';
+import { useDiagnosticsSheet } from '../../diagnostics/useDiagnosticsSheet';
 import { useLocale } from '../../../ui/hooks/useLocale';
 import { useTheme } from '../../../ui/theme';
 import { BackupExportError, type BackupExportCode } from '../build';
@@ -32,6 +34,7 @@ export function BackupScreen() {
   const restore = useStartImport('restore');
   const startUndo = useStartUndo();
   const [exporting, setExporting] = useState(false);
+  const diagnostics = useDiagnosticsSheet();
 
   const last = useQuery({
     queryKey: backupKeys.lastBackup(),
@@ -53,7 +56,12 @@ export function BackupScreen() {
       haptic('warning');
       const code: BackupExportCode = error instanceof BackupExportError ? error.code : 'write';
       if (!(error instanceof BackupExportError)) logger.error('backup.export_failed', error);
-      Alert.alert(t('backup.err.title'), t(EXPORT_ERROR[code]), [{ text: t('common.ok') }]);
+      // Only failures the user can't fix on their own offer diagnostics (DS-04 section 9.2).
+      if (code === 'write' || code === 'noShare') {
+        Alert.alert(t('backup.err.title'), t(EXPORT_ERROR[code]), [{ text: t('common.ok') }]);
+      } else {
+        alertWithDiagnostics(t('backup.err.title'), t(EXPORT_ERROR[code]), diagnostics.open);
+      }
     } finally {
       setExporting(false);
     }
@@ -133,6 +141,7 @@ export function BackupScreen() {
           </View>
         ) : null}
       </ScrollView>
+      {diagnostics.sheet}
     </View>
   );
 }

@@ -16,6 +16,8 @@ const config: ExpoConfig = {
   scheme: BUNDLE_ID,
   version: '0.1.0',
   orientation: 'default',
+  // Placeholder brand (open-questions E1, E6): a scored boule. Sources and export steps: assets/README.md.
+  icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: false,
@@ -25,6 +27,11 @@ const config: ExpoConfig = {
   },
   android: {
     package: BUNDLE_ID,
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      monochromeImage: './assets/adaptive-icon-monochrome.png',
+      backgroundColor: '#FBF8F3',
+    },
     // Exact alarms for step reminders (SEC-M45-03). Never USE_EXACT_ALARM: Play restricts it.
     permissions: ['android.permission.SCHEDULE_EXACT_ALARM'],
     // AN-01 must verify the MERGED manifest (library manifests can re-add these) and that no
@@ -50,14 +57,31 @@ const config: ExpoConfig = {
     // Local notifications only (ADR 0011, ADR 0015): no APNs. `enableRemoteNotifications: false`
     // keeps `aps-environment` and the remote-notification background mode out of the build, so a
     // free personal team can still sign it. Default sound only, no custom sound files.
-    ['expo-notifications', { enableRemoteNotifications: false }],
+    [
+      'expo-notifications',
+      {
+        enableRemoteNotifications: false,
+        // Android status-bar icon (white on transparent) tinted with the accent color.
+        icon: './assets/notification-icon.png',
+        color: '#9A4A12',
+      },
+    ],
     // Time-sensitive entitlement, gated (on for EAS preview/production or SA_TIME_SENSITIVE=1).
     './plugins/withTimeSensitiveNotifications',
     // Xcode builds fail in "[CP] Copy Pods Resources" with user script sandboxing on.
     './plugins/withDisableUserScriptSandboxing',
     '@react-native-community/datetimepicker',
-    // Colors match palette.flour50 / palette.night950 (tokens.ts). No image until brand assets exist (Q5).
-    ['expo-splash-screen', { backgroundColor: '#FBF8F3', dark: { backgroundColor: '#14110E' } }],
+    // Colors match palette.flour50 / palette.night950 (tokens.ts). The glyph is the placeholder
+    // boule (Q5); Android 12 masks it to a circle, so it keeps to the center two thirds.
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 200,
+        backgroundColor: '#FBF8F3',
+        dark: { image: './assets/splash-icon-dark.png', backgroundColor: '#14110E' },
+      },
+    ],
     // OS minimums are decided: iOS 18.0 / Android minSdk 31 (open-questions A7, ADR 0001).
     [
       'expo-build-properties',

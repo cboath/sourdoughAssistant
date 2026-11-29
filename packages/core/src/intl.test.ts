@@ -104,3 +104,14 @@ function pick(p: ReturnType<typeof enUsDateTimeParts>) {
 function pickDate(p: ReturnType<typeof enUsDateTimeParts>) {
   return { year: p.year, month: p.month, day: p.day };
 }
+
+describe('normalizeDigits', () => {
+  it('turns Arabic-Indic, Persian, Devanagari and Bengali digits into ASCII', async () => {
+    const { normalizeDigits } = await import('./intl');
+    expect(normalizeDigits('٢٠٠')).toBe('200');
+    expect(normalizeDigits('۱۲۳٫۵')).toBe('123٫5');
+    expect(normalizeDigits('२००')).toBe('200');
+    expect(normalizeDigits('২০০.৫')).toBe('200.5');
+    expect(normalizeDigits('12 abc €')).toBe('12 abc €');
+  });
+});

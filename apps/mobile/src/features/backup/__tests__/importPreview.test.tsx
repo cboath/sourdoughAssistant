@@ -306,7 +306,7 @@ describe('backup preview and restore', () => {
 
     confirmAlert('Replace');
     await fireEvent.press(screen.getByTestId('import-restore'));
-    await waitFor(() => expect(routerSpies.replace).toHaveBeenCalledWith('/bakes'));
+    await waitFor(() => expect(routerSpies.dismissTo).toHaveBeenCalledWith('/bakes'));
     expect(routerSpies.dismissAll).toHaveBeenCalled();
     expect((await db.repos.recipes.list()).map((r) => r.name)).not.toContain('Mine');
     expect((await db.repos.recipes.list()).length).toBe(3);
@@ -349,7 +349,7 @@ describe('backup preview and restore', () => {
     expect(routerSpies.options?.gestureEnabled).toBe(false);
     expect((routerSpies.options?.headerLeft as () => unknown)()).toBeNull();
     await act(async () => finish());
-    await waitFor(() => expect(routerSpies.replace).toHaveBeenCalled());
+    await waitFor(() => expect(routerSpies.dismissTo).toHaveBeenCalled());
   });
 
   it('a safety copy failure restores nothing and says so; Try again returns to the confirm', async () => {
@@ -370,7 +370,7 @@ describe('backup preview and restore', () => {
     envHolder.current.files.failWrites = false;
     spy.mockClear();
     await fireEvent.press(screen.getByTestId('import-try-again'));
-    await waitFor(() => expect(routerSpies.replace).toHaveBeenCalledWith('/bakes'));
+    await waitFor(() => expect(routerSpies.dismissTo).toHaveBeenCalledWith('/bakes'));
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
@@ -402,7 +402,7 @@ describe('backup preview and restore', () => {
     });
     const spy = jest.spyOn(Alert, 'alert');
     const { db } = await renderTarget();
-    await waitFor(() => expect(routerSpies.replace).toHaveBeenCalledWith('/bakes'));
+    await waitFor(() => expect(routerSpies.dismissTo).toHaveBeenCalledWith('/bakes'));
     expect(spy).not.toHaveBeenCalled();
     expect((await db.repos.recipes.list()).length).toBe(3);
   });

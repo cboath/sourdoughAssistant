@@ -76,7 +76,7 @@ Detox is not used. The project has no Detox setup and Maestro is simpler for two
 | M3 pantry and cost UI | Jest + RNTL, Maestro, manual | unit conversion lines, per-line share, price change updates recipe but not past bake snapshot, large-text and screen-reader checks |
 | M4 reminders within 1 minute, denied banner, reschedule, multi-recipe prompt | Manual script, Jest, RNTL | section 6; notification service tests; schedule screen tests |
 | M5 live bake | RNTL, Maestro, manual | 56 pt/dp target check (RNTL layout assertion plus manual measurement), recompute updates notifications, two concurrent bakes, keep-awake on |
-| M6 backup, malformed import, onboarding, privacy | Jest, Maestro, manual | backup parsing suite, cross-platform restore, network audit (section 7). Backup and import: automated half PASS (2026-11-28), device half NOT RUN, see `docs/test-runs/m6-backup.md`; onboarding and privacy rows are RN-10 and not covered here |
+| M6 backup, malformed import, onboarding, privacy | Jest, Maestro, manual | backup parsing suite, cross-platform restore, network audit (section 7). Backup and import: automated half PASS (2026-11-28), device half NOT RUN, see `docs/test-runs/m6-backup.md`; onboarding, settings and diagnostics (RN-10): automated half PASS except 4 open bugs (9 `it.failing` cases) and one copy deviation, device half NOT RUN, see section 6.9 and `docs/test-runs/m6-settings.md`; the privacy-policy URL is still TBD |
 
 ## 5. Device and OS matrix
 
@@ -283,6 +283,52 @@ Totals: 4 AUTOMATED (mocked), 20 PARTIAL, 12 BLOCKED-DEVICE, 16 BLOCKED-ANDROID 
 | T-FULL-1 | BLOCKED-ANDROID | none | I3 |
 | T-FULL-2 | BLOCKED-DEVICE | none | I1 |
 | T-FULL-3 | PARTIAL | `bakeNotificationFlow.test.tsx` (3 loaves, capacity 2: loaf and slot named, preheat once, merged minute; two recipes named) | I2 |
+
+### 6.9 M6 onboarding, settings, diagnostics and the a11y fixes (QA-06, RN-10, 2026-11-28)
+
+Source of the criteria: the RN-10 row and section 9 of `docs/plan.md`, and DS-04 (`docs/design/screens-settings-onboarding.md`) sections 0 to 8, 10, 13 to 16. Results and bug details are in `docs/test-runs/m6-settings.md`. Test file names are relative to `apps/mobile/src/features/`.
+
+Legend. **PASS**: automated and green. **PARTIAL**: the JS half is green, the device half (native picker, system sheet, screen reader, OS delivery) has not been run. **BLOCKED-DEVICE** or **BLOCKED-ANDROID**: nothing automated can stand in. **FAIL**: a bug is open (`it.failing` test keeps the suite green until the fix lands).
+
+| ID | Criterion | Status | Automated by | Manual |
+|---|---|---|---|---|
+| T-ONB-1 | Three steps (welcome and units, quiet hours, oven), no notifications step, Skip on steps 1 and 2, none on step 3 | PASS | `onboarding/onboarding.test`, `onboardingFlow.test` (no `notifications.tsx` route) | none |
+| T-ONB-2 | Each step writes only what DS-04 1.2 lists, in order | PASS | `onboardingFlow.test` (row diff after each step) | none |
+| T-ONB-3 | Skip writes only `onboardingCompletedAt`; confirmed values stay; unconfirmed edits are dropped | PASS | `onboarding.test`, `onboardingFlow.test` | none |
+| T-ONB-4 | Root redirects to onboarding until completed, then to Bakes, with no loop after skip, finish, restore, restart or a kill mid-way | PASS | `onboarding.test`, `onboardingFlow.test` | cold-start check, M6 list 1 |
+| T-ONB-5 | "Restore a backup" on step 1: cancelled picker changes nothing; a picked file opens the restore preview; nothing is written first | PARTIAL | `onboarding.test` | Files picker on both phones |
+| T-ONB-6 | A failed write keeps the user on the step with Retry | PASS | `onboarding.test` | none |
+| T-ONB-7 | A double tap on Continue or Finish acts once | FAIL | `onboardingFlow.test` (`it.failing`), bug QA06-RN10-02 | none |
+| T-ONB-8 | Android back on step 1 exits the app; after Finish, back does not return to onboarding (`anchor: '(tabs)'` risk) | BLOCKED-ANDROID | none | M6 list 2 |
+| T-ONB-9 | The "suggested from your region" note only shows for suggested values | FAIL (cosmetic) | `onboardingFlow.test` (`it.failing`), QA06-RN10-04 | none |
+| T-SET-1 | Settings root rows, values, spoken labels, privacy footer, navigation targets | PASS | `settings/settingsScreens.test`, `settingsToLive.test` | VoiceOver pass |
+| T-SET-2 | Units save on change; Skip and onboarding use the same form | PASS | `settingsScreens.test` | none |
+| T-SET-3 | Quiet hours: From equal To is refused and not written; 0 and 1439 are accepted, 1440 and -1 are refused; fields hidden (not disabled) when off; summary and spoken text at the day boundaries | PARTIAL | `settingsScreens.test`, `settingsBoundaries.test` | iOS wheel sheet, Android time dialog |
+| T-SET-4 | Oven: capacity 1 to 12, gap 0 to 120 in steps of 5, one debounced write, flush on leave, revert on failure | PASS | `settingsScreens.test`, `settingsBoundaries.test` | none |
+| T-SET-5 | Markup: empty, NaN, negative, over 10,000, more than 1 decimal are refused and not written; 0 and 10,000 accepted; locale separators; paste, emoji and RTL never reach the database | PASS | `settingsScreens.test`, `settingsBoundaries.test` | none |
+| T-SET-5b | The saved markup can be read back in every locale | FAIL (minor) | `settingsBoundaries.test` (`it.failing`, 5 locales), QA06-RN10-01 | ar-SA phone |
+| T-SET-6 | Rounding steps by currency digits (2, 0, 3), all inside the database CHECK; example card follows the draft | PASS | `settingsScreens.test`, `settingsBoundaries.test` | none |
+| T-SET-7 | A failed write reverts the control and offers Retry that re-sends the same patch | PASS | `settingsScreens.test` | none |
+| T-SET-8 | Every setting survives a restart; writes are serialized; a failed write leaves store and row unchanged | PASS | `settingsEffects.test` | none |
+| T-SET-9 | A settings change reschedules nothing and leaves saved bakes and pending reminders untouched (quiet hours, heads-up, oven, units, pricing) | PASS | `settingsEffects.test` (7 cases plus lead check) | none |
+| T-SET-10 | Heads-up, oven capacity and gap, quiet hours, markup become the start values of the next bake; the earlier bake keeps its own | PASS | `settingsToNewBake.test`, `settingsToLive.test` | none |
+| T-SET-11 | Reminders status card for granted, late, denied, undetermined; grant after denial rebuilds and says so; heads-up radio group | PARTIAL | `settingsScreens.test`, `settingsEffects.test` | M6 list 5, with G3 |
+| T-SET-12 | Test reminder: one `satest:` notification 10 s out, replaces the previous, survives reconcile, not sent when off, double tap sends one | PARTIAL | `settingsEffects.test` | arrives on the lock screen and in the foreground on both phones |
+| T-SET-13 | Android delivery rows, battery seam, brand tips | BLOCKED-ANDROID | `androidAndRoutes.test` (JS only); the native module (AN-01) does not exist | M6 list 6 |
+| T-SET-14 | About: version and build, privacy statement, no invented policy link | PASS | `diagnostics.test` | Policy URL TBD: blocks store submission (RE-03) |
+| T-SET-15 | `flags.costSettings` is on and "Change markup" opens an existing route | PASS | `onboardingFlow.test`, `recipeCostCard.test` | none |
+| T-DIAG-1 | The file holds app, phone, the fixed non-money settings and recent events, nothing else | PASS | `diagnostics.test`, `diagnosticsShare.test` | none |
+| T-DIAG-2 | No prices, markup, currency, names, notes, file names or paths, even from hostile log entries and a rejected import | PASS | `diagnostics.test`, `diagnosticsShare.test` | read one real file |
+| T-DIAG-3 | The preview is exactly the text that Share writes; read once per opening | PASS | `diagnostics.test`, `diagnosticsShare.test` | none |
+| T-DIAG-4 | Cancelled sheet closes quietly and leaves no file; failure and "no sharing" show the alert and can be retried; double tap shares once | PASS | `diagnosticsShare.test` | system share sheet on both phones |
+| T-DIAG-5 | The shared file is still readable by the chosen app on Android | FAIL (major, unverified on a phone) | `diagnosticsShare.test` (`it.failing`), QA06-RN10-03 | attach to Gmail and Drive on Android |
+| T-DIAG-6 | Offered from About, export errors and route error screens | PASS | `diagnostics.test` | none |
+| T-A11Y-1 | Labels, roles and state for onboarding, settings, diagnostics (one stop per row, radios, switch, adjustable, headings) | PARTIAL | the files above | VoiceOver and TalkBack, section 16 of DS-04 |
+| T-A11Y-2 | Sheet drag to dismiss (DR1-29) | PARTIAL | `ui/components/__tests__/Sheet.test` | drag on both phones |
+| T-A11Y-3 | A screen reader user can close a sheet with the escape gesture or a visible control (A-05, A-07) | BLOCKED-DEVICE | none: `Sheet` has no `onAccessibilityEscape` and no Close inside the sheet | VoiceOver two-finger scrub |
+| T-A11Y-4 | 200% and largest text on every new screen (A-11, A-12, S-03) | BLOCKED-DEVICE | none | M6 list 3 |
+| T-A11Y-5 | App icon and splash, light and dark, Android adaptive and themed | BLOCKED-DEVICE | none | M6 list 8 |
+| T-HER-1 | Time, percent and duration text on Hermes (iOS and Android) | BLOCKED-DEVICE | Node ICU only | M6 list 7 |
 
 ## 7. Other manual and non-functional tests
 

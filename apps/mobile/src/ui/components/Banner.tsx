@@ -15,6 +15,8 @@ export interface BannerAction {
   onPress: () => void;
   /** Spoken consequence, such as what "Hold ready time" changes. */
   hint?: string;
+  /** For an action that expands content ("Show lines"): its open state. */
+  expanded?: boolean;
 }
 
 export interface BannerProps {
@@ -30,6 +32,8 @@ export interface BannerProps {
   announceKey?: string;
   /** Spoken name of the X when several banners are on screen ("Dismiss reminders warning"). */
   dismissLabel?: string;
+  /** `false` when the screen announces this text itself, in one string with its other messages. */
+  announce?: boolean;
   testID?: string;
 }
 
@@ -51,6 +55,7 @@ export function Banner({
   tier = 'standard',
   announceKey,
   dismissLabel,
+  announce = true,
   testID,
 }: BannerProps) {
   const { color, space, radius, size } = useTheme();
@@ -58,7 +63,7 @@ export function Banner({
   // `role="alert"` does nothing on iOS, so a warning or error is also announced when it first appears.
   const urgent = variant === 'warning' || variant === 'danger';
   useEffect(() => {
-    if (urgent && (announceKey === undefined || firstAnnouncement(announceKey))) {
+    if (announce && urgent && (announceKey === undefined || firstAnnouncement(announceKey))) {
       AccessibilityInfo.announceForAccessibility(message);
     }
     // Only the first appearance announces.
@@ -94,6 +99,9 @@ export function Banner({
                 accessibilityRole="button"
                 accessibilityLabel={action.label}
                 accessibilityHint={action.hint}
+                accessibilityState={
+                  action.expanded === undefined ? undefined : { expanded: action.expanded }
+                }
                 onPress={action.onPress}
                 style={{
                   minHeight: actionHeight,

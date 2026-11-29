@@ -52,7 +52,20 @@ export function cleanName(value: string, max: number): string {
   );
 }
 
-/** Multi-line text: unsafe characters out, line breaks kept, capped. */
+/** Cuts to `max` UTF-16 units without leaving half of a surrogate pair. */
+function capUnits(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+}
+
+/**
+ * Multi-line text: unsafe characters out, line breaks kept, capped. Notes are capped in UTF-16
+ * units, the unit the text input's `maxLength` and the backup schema both count, so a note the
+ * editor accepts always exports (RN-09 follow-up; names stay in code points, well under the
+ * schema's 200).
+ */
 export function cleanNotes(value: string, max: number): string {
-  return cap(value.replace(NOT_ALLOWED_NOTES, ''), max);
+  return capUnits(value.replace(NOT_ALLOWED_NOTES, ''), max);
 }

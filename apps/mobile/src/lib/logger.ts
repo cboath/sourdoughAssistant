@@ -26,7 +26,8 @@ export interface LogEntry {
 
 const EVENT_PATTERN = /^[a-z0-9_.:-]{1,64}$/i;
 const CODE_PATTERN = /^[a-z0-9_.:-]{1,32}$/i;
-const FORBIDDEN_KEY =
+/** Field keys that suggest names, notes, files or money. Shared with the diagnostics builder. */
+export const FORBIDDEN_FIELD_KEY =
   /name|note|uri|url|path|file|content|sql|param|title|text|query|body|email|price|cost|cent|amount|markup|sell|money|bps/i;
 const MAX_ENTRIES = 500; // ADR 0015 section 2
 
@@ -40,7 +41,7 @@ function cleanFields(fields: LogFields | undefined): LogEntry['fields'] {
   if (!fields) return undefined;
   const out: Record<string, number | boolean | null> = {};
   for (const [key, value] of Object.entries(fields)) {
-    if (FORBIDDEN_KEY.test(key)) continue;
+    if (FORBIDDEN_FIELD_KEY.test(key)) continue;
     // Runtime guard for callers that bypass the types (for example through `as`).
     if (value === undefined) continue;
     if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;

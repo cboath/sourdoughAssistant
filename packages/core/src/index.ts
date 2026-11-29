@@ -66,7 +66,13 @@ export {
 } from './recipe';
 
 // Hermes-safe Intl helpers (no formatToParts on iOS Hermes).
-export { currencyDisplayText, decimalSeparator, enUsDateTimeParts, groupSeparator } from './intl';
+export {
+  currencyDisplayText,
+  decimalSeparator,
+  enUsDateTimeParts,
+  groupSeparator,
+  normalizeDigits,
+} from './intl';
 
 // 4. Cost
 export {

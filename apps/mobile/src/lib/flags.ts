@@ -6,12 +6,12 @@
 export const flags: {
   /** `bake/schedule/plan` (RN-06): "Schedule this recipe" and the list menu's "Schedule". */
   scheduling: boolean;
-  /** `settings/cost` (RN-10): "Change markup" on the cost screen. */
+  /** `settings/cost` (RN-10, shipped): "Change markup" on the cost screen. */
   costSettings: boolean;
   /** "Ready to eat" notification at the end of Cool (RN-07). Off until Chris answers B8: it adds one iOS slot per bake item. */
   readyNotification: boolean;
 } = {
   scheduling: true,
-  costSettings: false,
+  costSettings: true,
   readyNotification: false,
 };

@@ -1,7 +1,7 @@
 /** React glue: the backup service for the current repositories, and the "pick a file, then open the modal" actions. */
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { t } from '../../lib/i18n';
@@ -77,4 +77,15 @@ export function useStartUndo() {
     },
     [router],
   );
+}
+
+/**
+ * Runs the 30-day safety-copy expiry once at cold start, so an old pre-restore copy doesn't wait
+ * for someone to open Settings (SEC-RN09-05). `safetyCopy()` removes an expired file as it looks.
+ */
+export function useExpireSafetyCopyAtStart(): void {
+  const service = useBackupService();
+  useEffect(() => {
+    service.safetyCopy().catch((error: unknown) => logger.error('backup.expiry_failed', error));
+  }, [service]);
 }

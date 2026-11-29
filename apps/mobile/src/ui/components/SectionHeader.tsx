@@ -1,5 +1,5 @@
 import { Platform, Pressable, View } from 'react-native';
-import { useScreenMargin } from '../hooks/useScreenMargin';
+import { useColumnMargin } from '../hooks/useScreenMargin';
 import { useTheme } from '../theme';
 import { Text } from './Text';
 
@@ -13,7 +13,7 @@ export interface SectionHeaderProps {
 
 export function SectionHeader({ title, trailingText, actionLabel, onAction }: SectionHeaderProps) {
   const { space, size } = useTheme();
-  const margin = useScreenMargin();
+  const margin = useColumnMargin();
   const ios = Platform.OS === 'ios';
   return (
     <View

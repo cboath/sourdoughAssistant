@@ -18,6 +18,12 @@ re-export. Spec: `docs/design/screens-settings-onboarding.md` section 14.
 Only these masters are needed. `expo prebuild` / EAS Build generate every iOS size and every Android
 mipmap density from them.
 
+## Status
+
+The PNG exports are committed (RN-10), so the config and the app glyph work without a renderer. They
+were rasterized from the same geometry as the SVGs by a small dependency-free script, because no SVG
+renderer was installed. Re-export with the steps below when Chris supplies brand assets.
+
 ## Export (macOS)
 
 ```sh

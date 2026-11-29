@@ -71,3 +71,13 @@ describe('parseMoneyInput (MNY)', () => {
     expect(cents('9'.repeat(30))).toEqual({ code: 'notANumber' });
   });
 });
+
+describe('parseMoneyInput with locale digits', () => {
+  it('reads Arabic-Indic, Persian, Devanagari and Bengali digits', async () => {
+    const { parseMoneyInput } = await import('./money');
+    expect(parseMoneyInput('١٢', 'USD', 'ar-EG')).toEqual({ ok: true, value: 1200 });
+    expect(parseMoneyInput('۱۲', 'USD', 'fa-IR')).toEqual({ ok: true, value: 1200 });
+    expect(parseMoneyInput('१२', 'INR', 'hi-IN')).toEqual({ ok: true, value: 1200 });
+    expect(parseMoneyInput('১২', 'BDT', 'bn-BD')).toEqual({ ok: true, value: 1200 });
+  });
+});

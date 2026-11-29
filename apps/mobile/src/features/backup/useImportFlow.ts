@@ -7,10 +7,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { AccessibilityInfo, BackHandler } from 'react-native';
 import { tp, t } from '../../lib/i18n';
 import { logger } from '../../lib/logger';
-import { routes } from '../../lib/nav';
+import { leaveTo, routes } from '../../lib/nav';
 import { qk } from '../../state/query-keys';
 import { showSnackbar } from '../../state/snackbar';
 import { confirm } from '../../ui/confirm';
@@ -127,8 +127,8 @@ export function useImportFlow() {
   const finishRestore = useCallback(
     (recipes: number, bakes: number, wasUndo: boolean) => {
       haptic('success');
-      router.dismissAll();
-      router.replace(routes.bakes);
+      // From onboarding too: no second Bakes on the stack, and Back from Bakes leaves the app.
+      leaveTo(router, routes.bakes);
       if (wasUndo) {
         showSnackbar({ message: t('imp.undone') });
         return;
@@ -230,7 +230,16 @@ export function useImportFlow() {
   // Android back is consumed while restoring (section 11.6).
   useEffect(() => {
     if (state.phase !== 'restoring') return undefined;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
+    let lastSaid = 0;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      // Back does nothing while restoring, and says so, at most every 2 seconds (DR3-07).
+      const now = Date.now();
+      if (now - lastSaid >= 2000) {
+        lastSaid = now;
+        AccessibilityInfo.announceForAccessibility(t('imp.restoring.wait'));
+      }
+      return true;
+    });
     return () => subscription.remove();
   }, [state.phase]);
 

@@ -28,3 +28,16 @@ export const routes = {
   settingsCost: href('/settings/cost'),
   settingsBackup: href('/settings/backup'),
 } as const;
+
+/**
+ * Leaves a root-level flow (onboarding, a modal over it) for the tabs without stacking a second
+ * copy of them: pop to the first screen, then pop to the tabs route, or swap the current screen
+ * for it when it isn't on the stack. Back from Bakes then exits the app (DR3-02).
+ */
+export function leaveTo(
+  router: { canDismiss(): boolean; dismissAll(): void; dismissTo(href: Href): void },
+  target: Href,
+): void {
+  if (router.canDismiss()) router.dismissAll();
+  router.dismissTo(target);
+}

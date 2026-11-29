@@ -7,11 +7,15 @@ import { Text } from './Text';
 export interface Segment<V extends string> {
   value: V;
   label: string;
+  /** Spoken name when the visible label reads badly ("°C", "g, ml"). */
+  accessibilityLabel?: string;
 }
 
 export interface SegmentedControlProps<V extends string> {
   /** Spoken name of the group ("Scale by"). */
   label: string;
+  /** Spoken explanation of the group (the helper text under it). */
+  accessibilityHint?: string;
   segments: readonly Segment<V>[];
   value: V;
   onChange: (value: V) => void;
@@ -21,12 +25,14 @@ export interface SegmentedControlProps<V extends string> {
 
 function SegmentButton({
   label,
+  spoken,
   selected,
   disabled,
   onPress,
   testID,
 }: {
   label: string;
+  spoken?: string;
   selected: boolean;
   disabled?: boolean;
   onPress: () => void;
@@ -48,7 +54,7 @@ function SegmentButton({
     <Pressable
       testID={testID}
       accessibilityRole="radio"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityState={{ checked: selected, disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -85,6 +91,7 @@ function SegmentButton({
 /** Two or three mutually exclusive options (Loaves | Dough weight). Exposed as a radio group. */
 export function SegmentedControl<V extends string>({
   label,
+  accessibilityHint,
   segments,
   value,
   onChange,
@@ -98,6 +105,7 @@ export function SegmentedControl<V extends string>({
       testID={testID}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
       style={{
         flexDirection: 'row',
         gap: space.xs,
@@ -112,6 +120,7 @@ export function SegmentedControl<V extends string>({
         <SegmentButton
           key={segment.value}
           label={segment.label}
+          spoken={segment.accessibilityLabel}
           selected={segment.value === value}
           disabled={disabled}
           onPress={() => onChange(segment.value)}

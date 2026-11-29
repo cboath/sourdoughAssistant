@@ -79,7 +79,7 @@ describe('currency banner', () => {
       buttons?.find((b) => b.text === 'Replace')?.onPress?.();
     });
     await fireEvent.press(screen.getByTestId('import-restore'));
-    await waitFor(() => expect(routerSpies.replace).toHaveBeenCalledWith('/bakes'));
+    await waitFor(() => expect(routerSpies.dismissTo).toHaveBeenCalledWith('/bakes'));
     expect((await db.repos.settings.get())?.currencyOverride).toBe('EUR');
     expect(useSettings.getState().settings?.currencyOverride).toBe('EUR');
   });

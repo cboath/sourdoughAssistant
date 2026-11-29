@@ -1,6 +1,10 @@
 import { Redirect } from 'expo-router';
+import { rootTarget } from '../src/features/onboarding/redirect';
+import { useSettings } from '../src/state/settings';
 
-// Onboarding (RN-10) will redirect to /onboarding here until it is completed.
+// Onboarding shows until it has been completed or skipped (DS-04 section 1). A restore sets
+// `onboardingCompletedAt`, so a restored phone goes straight to Bakes.
 export default function Index() {
-  return <Redirect href="/bakes" />;
+  const settings = useSettings((s) => s.settings);
+  return <Redirect href={rootTarget(settings)} />;
 }

@@ -20,6 +20,13 @@ describe('sanitizeIncomingPath (SEC-01 M2)', () => {
 
   it.each([
     '/import',
+    // RN-10 routes are in-app only (SEC-RN10-04).
+    '/onboarding',
+    '/onboarding/oven',
+    '/settings/about',
+    '/(tabs)/settings/cost',
+    '/settings/reminders?test=1',
+    `${SCHEME}://onboarding/quiet-hours`,
     `${SCHEME}://import?file=file:///etc/passwd`,
     '/settings/backup?action=undo',
     '/recipe-editor/new?duplicateOf=' + BAKE,

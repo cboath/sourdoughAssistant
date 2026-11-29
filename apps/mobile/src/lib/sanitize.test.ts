@@ -39,3 +39,21 @@ describe('sanitize', () => {
     expect(cleanName('Crème brûlée ❤\ufe0f Köln', 80)).toBe('Crème brûlée ❤\ufe0f Köln');
   });
 });
+
+describe('notes are capped in UTF-16 units (RN-09 follow-up)', () => {
+  it('a long emoji note is cut to the unit the schema and the text input count', () => {
+    const cut = cleanNotes('🍞'.repeat(6_000), 10_000);
+    expect(cut.length).toBe(10_000);
+    expect(Array.from(cut)).toHaveLength(5_000);
+  });
+
+  it('never leaves half of a surrogate pair at the cut', () => {
+    expect(cleanNotes('🍞🍞🍞', 5)).toBe('🍞🍞');
+    expect(cleanNotes('a🍞', 2)).toBe('a');
+  });
+
+  it('keeps plain text under the cap as it is, and names still count code points', () => {
+    expect(cleanNotes('x'.repeat(9_999), 10_000)).toHaveLength(9_999);
+    expect(cleanName('🍞'.repeat(80), 80)).toHaveLength(160);
+  });
+});

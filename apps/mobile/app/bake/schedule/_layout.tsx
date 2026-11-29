@@ -7,7 +7,7 @@ import { useStackScreenOptions } from '../../../src/ui/navigation';
 export { RouteErrorBoundary as ErrorBoundary };
 
 // Back from a plan that was opened from a recipe goes to the picker (screens-bake.md 0.1).
-export const unstable_settings = { initialRouteName: 'index' };
+export const unstable_settings = { anchor: 'index' };
 
 /** Owns the draft's lifetime: it is dropped when the schedule modal closes. */
 export default function ScheduleLayout() {

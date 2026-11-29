@@ -1,6 +1,6 @@
 /**
  * The "Your data" rows of SETTINGS (DS-04 section 4.2 rows 7 to 9): Backup and restore, Import a
- * recipe, Export a recipe. RN-10 rebuilds the Settings screen around this section.
+ * recipe, Export a recipe. `SettingsScreen` (RN-10) places it between Cost and About.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -9,7 +9,7 @@ import { View } from 'react-native';
 import type { ComponentRef } from 'react';
 import { t } from '../../../lib/i18n';
 import { routes } from '../../../lib/nav';
-import { ListRow, SectionHeader } from '../../../ui/components';
+import { Icon, ListRow, SectionHeader } from '../../../ui/components';
 import { useLocale } from '../../../ui/hooks/useLocale';
 import { formatFileDate } from '../format';
 import { useBackupService, useStartImport } from '../hooks';
@@ -35,6 +35,7 @@ export function SettingsDataSection() {
       <SectionHeader title={t('settings.section.data')} />
       <ListRow
         variant="navigation"
+        leading={<Icon name="backup" color="textSecondary" />}
         title={t('settings.backup')}
         subtitle={
           last.data
@@ -44,19 +45,23 @@ export function SettingsDataSection() {
               : t('settings.backup.none')
         }
         onPress={() => router.push(routes.settingsBackup)}
+        divider="inset"
         testID="settings-backup"
       />
       <ListRow
-        variant="action"
+        variant="value"
+        leading={<Icon name="download" color="textSecondary" />}
         title={t('settings.importRecipe')}
         accessibilityHint={t('settings.importRecipe.hint')}
         disabled={importRecipe.busy}
         onPress={() => void importRecipe.start()}
+        divider="inset"
         testID="settings-import-recipe"
       />
       <ListRow
         ref={exportRef}
-        variant="action"
+        variant="value"
+        leading={<Icon name="share" color="textSecondary" />}
         title={t('settings.exportRecipe')}
         accessibilityHint={t('settings.exportRecipe.hint')}
         onPress={() => setPicking(true)}

@@ -1,8 +1,8 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { Platform, Pressable, Switch as RNSwitch, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch as RNSwitch, View } from 'react-native';
 import { useFocusRing } from '../hooks/useFocusRing';
 import { useFontScale } from '../hooks/useFontScale';
-import { useScreenMargin } from '../hooks/useScreenMargin';
+import { useColumnMargin } from '../hooks/useScreenMargin';
 import { useTheme } from '../theme';
 import { withAlpha } from '../theme/color';
 import { Icon } from './Icon';
@@ -47,6 +47,13 @@ export interface ListRowProps {
   onLongPress?: () => void;
   accessibilityActions?: ReadonlyArray<{ name: string; label: string }>;
   onAccessibilityAction?: (name: string) => void;
+  /** Disclosure rows: whether the content below is open. Read by screen readers (A-02). */
+  expanded?: boolean;
+  /**
+   * A hairline under the row: `inset` starts after the leading icon, `full` spans the row. Lists in
+   * Settings use `inset` on every row but the last of a section (DR3-14).
+   */
+  divider?: 'inset' | 'full' | 'none';
   /** Title in the accent color (for "Add ingredient" style rows). */
   accentTitle?: boolean;
   testID?: string;
@@ -77,11 +84,13 @@ export function ListRow({
   accessibilityActions,
   onAccessibilityAction,
   accentTitle = false,
+  expanded,
+  divider = 'none',
   testID,
 }: ListRowProps) {
   const { color, space, layout, size } = useTheme();
   const { stacked } = useFontScale();
-  const margin = useScreenMargin();
+  const margin = useColumnMargin();
   const focus = useFocusRing();
   const ios = Platform.OS === 'ios';
   const isToggle = variant === 'toggle';
@@ -125,7 +134,13 @@ export function ListRow({
       accessibilityRole={pressable || isToggle ? role : undefined}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={isToggle || isSelectable ? { checked, disabled } : { disabled }}
+      accessibilityState={
+        isToggle || isSelectable
+          ? { checked, disabled }
+          : expanded === undefined
+            ? { disabled }
+            : { disabled, expanded }
+      }
       disabled={!pressable}
       onPress={handlePress}
       onLongPress={onLongPress}
@@ -222,6 +237,23 @@ export function ListRow({
         />
       ) : null}
       {variant === 'navigation' && ios ? <Icon name="chevronRight" color="textSecondary" /> : null}
+      {divider !== 'none' ? (
+        <View
+          accessible={false}
+          testID={testID ? `${testID}-divider` : undefined}
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            right: 0,
+            left:
+              divider === 'inset' && (leading || isSelectable)
+                ? margin.left + size.iconMd + space.md
+                : margin.left,
+            height: StyleSheet.hairlineWidth,
+            backgroundColor: color.border,
+          }}
+        />
+      ) : null}
     </Pressable>
   );
 }

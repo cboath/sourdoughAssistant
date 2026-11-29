@@ -1,5 +1,6 @@
 /** IMPORT-PREVIEW for a backup and for undo (DS-04 section 11.5). Counts come from validated data only. */
-import { ScrollView, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, ScrollView, View } from 'react-native';
 import { t, tp } from '../../../lib/i18n';
 import {
   Banner,
@@ -59,6 +60,20 @@ export function BackupPreview({
   const { space } = useTheme();
   const { locale } = useLocale();
   const { backup, shown, local, currency, phoneCurrency } = state;
+  // One announcement on entering the preview: the title, the replace warning and the local-bakes
+  // warning. Separate announcements cut each other off on iOS (DR3-08).
+  const spoken = [
+    undoMode ? t('imp.title.undo') : t('imp.title.backup'),
+    undoMode ? t('imp.undo.warning') : t('imp.backup.replaceWarning'),
+    local.openBakes > 0 ? tp('imp.backup.localBakes', local.openBakes) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(spoken);
+    // Once per preview.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const date = formatFileDate(backup.exportedAt, locale);
   const platform =
     backup.app.platform === 'ios' ? t('imp.platform.ios') : t('imp.platform.android');
@@ -69,7 +84,7 @@ export function BackupPreview({
           <Banner
             variant="warning"
             message={undoMode ? t('imp.undo.warning') : t('imp.backup.replaceWarning')}
-            announceKey="import-replace-warning"
+            announce={false}
             testID="import-warning"
           />
           <View accessible accessibilityRole="header" style={{ gap: space.xs }}>
@@ -99,6 +114,7 @@ export function BackupPreview({
             <Banner
               variant="warning"
               message={tp('imp.backup.localBakes', local.openBakes)}
+              announce={false}
               testID="import-local-bakes"
             />
           ) : null}

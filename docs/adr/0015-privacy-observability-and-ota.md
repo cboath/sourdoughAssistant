@@ -33,6 +33,7 @@ No analytics SDK and no crash-reporting SDK (no Sentry, no Firebase) in v1. Cras
   - full SQL parameters
 - `console.*` is stripped in release builds with `babel-plugin-transform-remove-console`.
 - Settings, About has "Share diagnostics". The user starts it, it goes through the share sheet, and it shows a short note on what's included first.
+- **Amendment (RN-10 fix loop, SEC-RN10-06):** in v1 the ring buffer is memory-only. The `diagnostics.log` flush on an error-boundary trip is not implemented, so after a crash and relaunch "Share diagnostics" has no events (it still has the app, phone and settings lines, and the error screen's sheet reads the live buffer). Nothing is written to `<documents>/diagnostics.log`, so there is no file for AN-02 and IO-02 to exclude from OS backups. Shared diagnostics files are written to `<cache>/diagnostics/` and cleared at the start of the next share (SEC-RN10-01). Revisit the flush in v1.1 if crash loops turn out to need it.
 
 ### 3. Feature flags
 

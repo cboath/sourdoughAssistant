@@ -3,6 +3,7 @@ import {
   currencyMinorDigits,
   decimalSeparator,
   groupSeparator,
+  normalizeDigits,
 } from '../intl';
 import { err, ok, type Cents, type Result } from '../types';
 
@@ -43,7 +44,7 @@ export function parseMoneyInput(
       /* unsupported display style: ignore */
     }
   }
-  let s = text;
+  let s = normalizeDigits(text);
   for (const d of [...decorations].sort((a, b) => b.length - a.length)) s = s.split(d).join('');
   s = s.replace(/[\s\u00a0\u202f]/g, '');
   if (s === '') return err({ code: 'empty' });

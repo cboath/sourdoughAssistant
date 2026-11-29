@@ -1,12 +1,15 @@
 /** Display formatting for dates and file sizes (DS-04 section 0.2). */
+import { hourCycleOption } from '../../lib/hourCycle';
 
 export function formatFileDate(iso: string, locale: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-      date,
-    );
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...hourCycleOption(),
+    }).format(date);
   } catch {
     return date.toLocaleString();
   }

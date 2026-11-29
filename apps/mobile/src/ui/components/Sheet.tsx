@@ -1,6 +1,15 @@
-import { useEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   AccessibilityInfo,
+  Animated,
+  PanResponder,
   findNodeHandle,
   KeyboardAvoidingView,
   Modal,
@@ -13,7 +22,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { t } from '../../lib/i18n';
+import { useReducedMotion } from '../hooks/useReducedMotion';
+import { Button } from './Button';
 import { Text } from './Text';
+
+/** Drag distance (dp) or speed (dp/ms) that counts as "dismiss". */
+const DISMISS_DISTANCE = 96;
+const DISMISS_VELOCITY = 0.9;
 
 export interface SheetProps {
   visible: boolean;
@@ -26,6 +41,13 @@ export interface SheetProps {
    * (components.md 1.4.7).
    */
   openerRef?: RefObject<unknown>;
+  /**
+   * The header's text button, for people who can't reach the scrim (VoiceOver): "Done" for pickers
+   * and info sheets, "Cancel" for task sheets. Defaults to "Close" (DR3-03).
+   */
+  closeLabel?: string;
+  /** Pinned under the scrolling content, above the home indicator (DIAG-SHARE, EXPORT-RECIPE). */
+  footer?: ReactNode;
 }
 
 /**
@@ -33,11 +55,45 @@ export interface SheetProps {
  * sheet, not a route (architecture section 4), so it is never deep-linkable. Built on `Modal` for
  * both platforms; iOS may later move to a native formSheet without changing this API.
  */
-export function Sheet({ visible, onClose, title, children, testID, openerRef }: SheetProps) {
+export function Sheet({
+  visible,
+  onClose,
+  title,
+  children,
+  testID,
+  openerRef,
+  closeLabel,
+  footer,
+}: SheetProps) {
   const { color, space, radius, size, layout, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const titleRef = useRef<ComponentRef<typeof View>>(null);
+  const reduceMotion = useReducedMotion();
+  const dragY = useRef(new Animated.Value(0)).current;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Drag the grabber or title down to dismiss (DR1-29). The release goes through `onClose`, so a
+  // sheet with a discard check still asks. Plain `Animated` and `PanResponder` (no extra native
+  // dependency), driven from JS: the gesture is short and only moves one view.
+  const drag = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderMove: (_e, g) => dragY.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_e, g) => {
+          if (g.dy > DISMISS_DISTANCE || g.vy > DISMISS_VELOCITY) {
+            onCloseRef.current();
+            dragY.setValue(0);
+            return;
+          }
+          Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
+        },
+        onPanResponderTerminate: () => dragY.setValue(0),
+      }),
+    [dragY],
+  );
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -60,6 +116,23 @@ export function Sheet({ visible, onClose, title, children, testID, openerRef }: 
       }
     };
   }, [visible, openerRef]);
+
+  // When the content of an open sheet is swapped (RECIPE-PICK to EXPORT-RECIPE), the new title takes focus.
+  const shownTitle = useRef<string | null>(null);
+  useEffect(() => {
+    if (!visible) {
+      shownTitle.current = null;
+      return undefined;
+    }
+    const previous = shownTitle.current;
+    shownTitle.current = title;
+    if (previous === null || previous === title) return undefined;
+    const timer = setTimeout(() => {
+      const node = titleRef.current ? findNodeHandle(titleRef.current) : null;
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [visible, title]);
 
   return (
     <Modal
@@ -87,9 +160,14 @@ export function Sheet({ visible, onClose, title, children, testID, openerRef }: 
             backgroundColor: color.scrim,
           }}
         />
-        <View
+        <Animated.View
+          testID="sheet-panel"
           accessibilityViewIsModal
+          // The two-finger scrub (VoiceOver escape) closes the sheet; the Modal's own back handling
+          // doesn't fire for it on iOS.
+          onAccessibilityEscape={onClose}
           style={{
+            transform: [{ translateY: reduceMotion ? 0 : dragY }],
             // Landscape: keep the sheet a readable width and within the height.
             maxHeight: height * 0.9,
             width: '100%',
@@ -101,32 +179,49 @@ export function Sheet({ visible, onClose, title, children, testID, openerRef }: 
             paddingBottom: insets.bottom,
           }}
         >
-          <View
-            accessible={false}
-            style={{
-              alignSelf: 'center',
-              width: space.xxl,
-              height: space.xs,
-              marginTop: space.sm,
-              borderRadius: radius.full,
-              backgroundColor: color.borderStrong,
-              opacity: Platform.OS === 'android' ? 0.4 : 1,
-            }}
-          />
-          <View
-            ref={titleRef}
-            accessible
-            accessibilityRole="header"
-            style={{
-              paddingHorizontal: space.lg,
-              paddingVertical: space.md,
-              minHeight: size.touchMin,
-            }}
-          >
-            <Text variant="title2">{title}</Text>
+          <View {...drag.panHandlers} testID="sheet-drag-area">
+            <View
+              accessible={false}
+              style={{
+                alignSelf: 'center',
+                width: space.xxl,
+                height: space.xs,
+                marginTop: space.sm,
+                borderRadius: radius.full,
+                backgroundColor: color.borderStrong,
+                opacity: Platform.OS === 'android' ? 0.4 : 1,
+              }}
+            />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingLeft: space.lg,
+                paddingRight: space.sm,
+                minHeight: size.touchMin,
+              }}
+            >
+              <View
+                ref={titleRef}
+                accessible
+                accessibilityRole="header"
+                style={{ flex: 1, paddingVertical: space.md }}
+              >
+                <Text variant="title2">{title}</Text>
+              </View>
+              <Button
+                variant="text"
+                label={closeLabel ?? t('common.close')}
+                onPress={onClose}
+                testID="sheet-close"
+              />
+            </View>
           </View>
-          <ScrollView keyboardShouldPersistTaps="handled">{children}</ScrollView>
-        </View>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
+            {children}
+          </ScrollView>
+          {footer ? <View style={{ padding: space.lg }}>{footer}</View> : null}
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );

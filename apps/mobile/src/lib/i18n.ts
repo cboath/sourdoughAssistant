@@ -8,6 +8,7 @@ import { enNotifications } from './i18n-notifications';
 import { enLive } from './i18n-live';
 import { enRecipes } from './i18n-recipes';
 import { enSchedule } from './i18n-schedule';
+import { enSettings } from './i18n-settings';
 
 export const en = {
   ...enRecipes,
@@ -15,6 +16,7 @@ export const en = {
   ...enLive,
   ...enNotifications,
   ...enBackup,
+  ...enSettings,
   'app.name': 'Sourdough Assistant',
   'tabs.bakes': 'Bakes',
   'tabs.recipes': 'Recipes',
@@ -52,6 +54,19 @@ export const en = {
   'duration.minutes': 'Minutes',
   'duration.hoursShort': 'h',
   'duration.minutesShort': 'min',
+  // Duration text (DR1-32): the unit words live here so a locale can change them.
+  'duration.fmt.d': '{n} d',
+  'duration.fmt.h': '{n} h',
+  'duration.fmt.min': '{n} min',
+  'duration.fmt.join': '{first} {second}',
+  'duration.fmt.rangeHours': '{from}–{to} h',
+  'duration.fmt.rangeJoin': '{from}–{to}',
+  'duration.spoken.day.one': '{count} day',
+  'duration.spoken.day.other': '{count} days',
+  'duration.spoken.hour.one': '{count} hour',
+  'duration.spoken.hour.other': '{count} hours',
+  'duration.spoken.minute.one': '{count} minute',
+  'duration.spoken.minute.other': '{count} minutes',
   'range.min': 'Shortest',
   'range.default': 'Default',
   'range.max': 'Longest',
