@@ -4,6 +4,7 @@
 
 import type { Locale } from 'date-fns';
 import { format } from 'date-fns-tz';
+import { enUsDateTimeParts } from '../intl';
 import { CoreInvariantError, type EpochMs, type IanaZone, type IsoUtc } from '../types';
 import type { BakePlan, PlanWarning } from './backward';
 
@@ -35,8 +36,7 @@ function wallParts(at: EpochMs, zone: IanaZone) {
     }
     dtfCache.set(zone, dtf);
   }
-  const p: Record<string, string> = {};
-  for (const part of dtf.formatToParts(new Date(at))) p[part.type] = part.value;
+  const p = enUsDateTimeParts(dtf, new Date(at));
   return {
     year: p.year!,
     month: p.month!,

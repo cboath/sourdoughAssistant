@@ -1,5 +1,6 @@
 /** Pure formatting and status helpers for pantry items (screens-recipes.md sections 0.2, 1, 2). */
 import {
+  currencyDisplayText,
   GRAMS_PER_UNIT,
   currencyMinorDigits,
   formatMoney,
@@ -220,10 +221,7 @@ export function priceChangeText(change: PriceChange, locale: string): string | n
 
 /** The currency's symbol for a money field prefix ("$"). */
 export function currencySymbol(currency: string, locale: string): string {
-  const part = new Intl.NumberFormat(locale, { style: 'currency', currency })
-    .formatToParts(0)
-    .find((p) => p.type === 'currency');
-  return part?.value ?? currency;
+  return currencyDisplayText(currency, locale);
 }
 
 /** "US dollars" for the money field's spoken label. */

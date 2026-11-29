@@ -1,4 +1,6 @@
 /** Injected dependencies so tests are deterministic (ADR 0003, ADR 0004). */
+import { enUsDateTimeParts } from '@sourdough/core';
+
 export interface Clock {
   /** Current instant as ISO 8601 UTC with milliseconds, from `Date.prototype.toISOString()`. */
   nowIso(): string;
@@ -26,14 +28,14 @@ export interface Zone {
 export function createZone(timeZone?: string): Zone {
   return {
     localDate: (iso) => {
-      const parts = new Intl.DateTimeFormat('en-US', {
+      const dtf = new Intl.DateTimeFormat('en-US', {
         timeZone,
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
-      }).formatToParts(new Date(iso));
-      const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-      return `${part('year')}-${part('month')}-${part('day')}`;
+      });
+      const p = enUsDateTimeParts(dtf, new Date(iso));
+      return `${p.year ?? ''}-${p.month ?? ''}-${p.day ?? ''}`;
     },
   };
 }

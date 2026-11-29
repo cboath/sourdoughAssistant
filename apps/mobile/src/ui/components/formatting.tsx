@@ -1,4 +1,4 @@
-import { formatAmount, formatMoney, type UnitSystem } from '@sourdough/core';
+import { currencyMinorDigits, formatAmount, formatMoney, type UnitSystem } from '@sourdough/core';
 import { t } from '../../lib/i18n';
 import { useLocale } from '../hooks/useLocale';
 import { Text, type TextProps } from './Text';
@@ -21,8 +21,7 @@ export function formatPerUnitMoney(
   locale: string,
   perUnit: string,
 ): string {
-  const digits = new Intl.NumberFormat(locale, { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits;
+  const digits = currencyMinorDigits(currency);
   const formatted = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,

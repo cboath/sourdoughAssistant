@@ -65,6 +65,9 @@ export {
   type ScaleTarget,
 } from './recipe';
 
+// Hermes-safe Intl helpers (no formatToParts on iOS Hermes).
+export { currencyDisplayText, decimalSeparator, enUsDateTimeParts, groupSeparator } from './intl';
+
 // 4. Cost
 export {
   costBreakdown,

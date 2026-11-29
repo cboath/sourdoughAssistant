@@ -2,13 +2,14 @@
  * Locale-aware parsing of typed numbers (grams, percentages, counts). Money goes through core
  * `parseMoneyInput` instead. Pure, so it runs in plain Node tests.
  */
+import { decimalSeparator as coreDecimalSeparator } from '@sourdough/core';
+
 export type NumberParse =
   { ok: true; value: number; decimals: number } | { ok: false; reason: 'empty' | 'nan' };
 
-/** The locale's decimal separator ("." or ","). */
+/** The locale's decimal separator ("." or ","). Hermes-safe (no formatToParts on iOS). */
 export function decimalSeparator(locale: string): string {
-  const part = new Intl.NumberFormat(locale).formatToParts(1.1).find((p) => p.type === 'decimal');
-  return part?.value ?? '.';
+  return coreDecimalSeparator(locale);
 }
 
 /**

@@ -1,10 +1,12 @@
+import {
+  currencyDisplayText,
+  currencyMinorDigits,
+  decimalSeparator,
+  groupSeparator,
+} from '../intl';
 import { err, ok, type Cents, type Result } from '../types';
 
-/** ISO 4217 minor digits via Intl (USD 2, JPY 0, KWD 3). */
-export function currencyMinorDigits(currency: string): number {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits as number;
-}
+export { currencyMinorDigits };
 
 export function formatMoney(cents: Cents, currency: string, locale: string): string {
   const digits = currencyMinorDigits(currency);
@@ -29,20 +31,14 @@ export function parseMoneyInput(
   locale: string,
 ): Result<Cents, MoneyParseError> {
   const digits = currencyMinorDigits(currency);
-  const numParts = new Intl.NumberFormat(locale).formatToParts(1234567.5);
-  const decimal = numParts.find((p) => p.type === 'decimal')?.value ?? '.';
-  const group = numParts.find((p) => p.type === 'group')?.value ?? ',';
+  const decimal = decimalSeparator(locale);
+  const group = groupSeparator(locale) || ',';
 
   // Remove currency decorations: the locale's symbols, the ISO code, and common symbols.
   const decorations = new Set<string>(['$', '€', '£', '¥', '￥', currency.toUpperCase()]);
   for (const display of ['symbol', 'narrowSymbol', 'code'] as const) {
     try {
-      const parts = new Intl.NumberFormat(locale, {
-        style: 'currency',
-        currency,
-        currencyDisplay: display,
-      }).formatToParts(1);
-      for (const p of parts) if (p.type === 'currency') decorations.add(p.value);
+      decorations.add(currencyDisplayText(currency, locale, display));
     } catch {
       /* unsupported display style: ignore */
     }

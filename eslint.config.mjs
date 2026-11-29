@@ -62,7 +62,20 @@ export default tseslint.config(
           message: `Intl.${property} doesn't exist on Hermes (the phone's JS engine) and will crash the app. Feature-detect it with a fallback, as formatList in src/lib/i18n.ts does.`,
         })),
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='formatToParts']",
+          message:
+            "formatToParts doesn't exist on Hermes for iOS and will crash the app. Use the helpers in packages/core/src/intl.ts (decimalSeparator, groupSeparator, currencyDisplayText, enUsDateTimeParts).",
+        },
+      ],
     },
+  },
+  {
+    // The one place allowed to feature-detect formatToParts.
+    files: ['packages/core/src/intl.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
   {
     // packages/core must stay pure TypeScript: no React, React Native or Expo imports.
